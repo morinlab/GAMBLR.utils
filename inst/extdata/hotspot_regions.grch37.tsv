@@ -171,6 +171,7 @@ MEF2B	MEF2B_trunc	truncation	trunc,splicesite,spliceregion	19	1	300000000	-	GOF	
 MEF2B	MEF2B_D83	hotspot	missense	19	19260044	19260046	-	NEO	FALSE			83	hotspot	21796119	23974956
 MTOR	MTOR_I2500	hotspot	missense	1	11169376	11169377	-	GOF	TRUE			2500	hotspot		24631838
 MYC	MYC_mycbox	region	missense,inframe	8	128750677	128750696	+	GOF	TRUE		MYC hotspot mutations are gain-of-function mutations that increase MYC protein stability by disrupting phosphodegron-mediated degradation.	72-78	hotspot	8220424	9927431
+MYC	MYC_L164	hotspot	missense	8	128750953	128750955	+	unknown	FALSE		L149 in the literature numbering. Recurrent L164V (same base, C>G at 8:128750953) in GAMBL, mostly BL, absent from gnomAD; the C lies in an AGCT motif targeted by AID, so recurrence may partly reflect aSHM rather than selection.	164	hotspot		
 MYD88	MYD88_L265P	hotspot	missense	3	38182641	38182641	+	GOF	TRUE	29925955	MYD88 L265P promotes formation of an oncogenic MYD88–TLR9–BCR signalling supercomplex that constitutively activates NF-κB signalling	265	hotspot		29925955
 NFKBIA	NFKBIA_trunc	truncation	trunc,splicesite,spliceregion,startloss	14	1	300000000	-		TRUE			1-317	grouping		
 NFKBIE	NFKBIE_trunc	truncation	trunc,splicesite,spliceregion,startloss	6	1	300000000	-	LOF	TRUE			1-500	grouping		
