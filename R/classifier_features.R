@@ -78,7 +78,10 @@
 #'     separated by "|" are alternatives and "/" joins types that are combined
 #'     into one feature, e.g. "TNFAIP3:TRUNC|HOMDEL" or "BTG1:HETLOSS/SubSyn".}
 #'   \item{group}{For LymphGen, the subtype whose model uses the feature
-#'     (BN2, EZB, MCD, N1, ST2 or A53).}
+#'     (BN2, EZB, MCD, N1, ST2 or A53). For DLBClass, the cluster (C1 to C5)
+#'     whose input vectors contain the feature (DLBclass-tool's
+#'     format_data.py); the network weighs every vector for all five
+#'     clusters. A feature in two subtypes or clusters has a row for each.}
 #'   \item{feature_order}{Position of the classifier feature in the
 #'     classifier's order (the DLBClass GSM order for DLBClass).}
 #'   \item{feature}{The shared feature (joins to [genetic_features_grch37]).}

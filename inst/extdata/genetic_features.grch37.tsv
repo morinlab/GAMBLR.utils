@@ -200,11 +200,9 @@ BCL6_SV	sv	BCL6											sv_data or sv_from_metadata
 MYC_SV	sv	MYC											sv_data or sv_from_metadata	
 6q_loss_DLBClass	cnv										6q_loss	DLBClass	seg_data	
 17p_loss_DLBClass	cnv										17p_loss	DLBClass	seg_data	
-1q_gain_DLBClass	cnv										1q_gain	DLBClass	seg_data	
 3p_gain_DLBClass	cnv										3p_gain	DLBClass	seg_data	
 3q_gain_DLBClass	cnv										3q_gain	DLBClass	seg_data	
 5p_gain_DLBClass	cnv										5p_gain	DLBClass	seg_data	
-5q_gain_DLBClass	cnv										5q_gain	DLBClass	seg_data	
 6p_gain_DLBClass	cnv										6p_gain	DLBClass	seg_data	
 7p_gain_DLBClass	cnv										7p_gain	DLBClass	seg_data	
 7q_gain_DLBClass	cnv										7q_gain	DLBClass	seg_data	
@@ -218,7 +216,6 @@ MYC_SV	sv	MYC											sv_data or sv_from_metadata
 18q_gain_DLBClass	cnv										18q_gain	DLBClass	seg_data	
 19q_gain_DLBClass	cnv										19q_gain	DLBClass	seg_data	
 21q_gain_DLBClass	cnv										21q_gain	DLBClass	seg_data	
-1q23.3_gain_DLBClass	cnv										1q23.3_gain	DLBClass	seg_data	
 1q32.1_gain_DLBClass	cnv										1q32.1_gain	DLBClass	seg_data	
 2p16.1_gain_DLBClass	cnv										2p16.1_gain	DLBClass	seg_data	
 3q28_gain_DLBClass	cnv										3q28_gain	DLBClass	seg_data	
@@ -240,13 +237,11 @@ MYC_SV	sv	MYC											sv_data or sv_from_metadata
 3p21.31_loss_DLBClass	cnv										3p21.31_loss	DLBClass	seg_data	
 3q28_loss_DLBClass	cnv										3q28_loss	DLBClass	seg_data	
 4q21.22_loss_DLBClass	cnv										4q21.22_loss	DLBClass	seg_data	
-4q35.1_loss_DLBClass	cnv										4q35.1_loss	DLBClass	seg_data	
 6p21.33_loss_DLBClass	cnv										6p21.33_loss	DLBClass	seg_data	
 6q14.1_loss_DLBClass	cnv										6q14.1_loss	DLBClass	seg_data	
 6q21_loss_DLBClass	cnv										6q21_loss	DLBClass	seg_data	
 8q12.1_loss_DLBClass	cnv										8q12.1_loss	DLBClass	seg_data	
 9p21.3_loss_DLBClass	cnv										9p21.3_loss	DLBClass	seg_data	
-9q21.13_loss_DLBClass	cnv										9q21.13_loss	DLBClass	seg_data	
 10q23.31_loss_DLBClass	cnv										10q23.31_loss	DLBClass	seg_data	
 12p13.2_loss_DLBClass	cnv										12p13.2_loss	DLBClass	seg_data	
 13q14.2_loss_DLBClass	cnv										13q14.2_loss	DLBClass	seg_data	
