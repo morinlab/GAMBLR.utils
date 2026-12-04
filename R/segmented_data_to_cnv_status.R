@@ -460,7 +460,7 @@
                                  centering, centering_autosomes_only,
                                  blacklist, blacklist_min_feature_overlap,
                                  blacklist_drop_fraction, background,
-                                 hygiene = NULL){
+                                 hygiene = NULL, feature_chroms_only = FALSE){
   if(!value_scale %in% c("log_ratio", "CN")){
     stop("value_scale must be \"log_ratio\" or \"CN\"")
   }
@@ -523,6 +523,15 @@
   }
   segs$.centre = centre
   segs$.rule_len = segs$end - segs$start
+  # feature_chroms_only: once each sample's baseline is set (from its whole
+  # genome), only the features' chromosomes are needed. Spike removal, gap
+  # bridging, the feature overlaps, arm backgrounds (arms are features too) and
+  # the broad-event rule all compare a segment only with others on its
+  # chromosome, so the calls are the same; for a few genes this skips most of
+  # the cohort's segments. Not for annotate_cnv(), which returns every segment.
+  if(feature_chroms_only){
+    segs = segs[segs$chrom %in% unique(gsub("^chr", "", as.character(cnv_features$chrom))), , drop = FALSE]
+  }
   # optional segment hygiene: isolated short gain spikes are ignored, and
   # small gaps between segments at the same level are bridged
   if(!is.null(hygiene)){
@@ -877,7 +886,8 @@ segmented_data_to_cnv_status = function(seg_data,
     blacklist_min_feature_overlap, blacklist_drop_fraction,
     background,
     hygiene = c(levels, list(single_thresh = single_thresh, bridge_gaps = bridge_gaps,
-                             min_gain_spike = min_gain_spike))
+                             min_gain_spike = min_gain_spike)),
+    feature_chroms_only = TRUE
   )
   cnv_features = prepared$cnv_features
   all_samples = prepared$all_samples
