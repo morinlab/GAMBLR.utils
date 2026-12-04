@@ -38,11 +38,13 @@ Imports:
     tibble,
     tidyr
 Suggests:
+    dndscv,
     glmnet,
     jsonlite,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
 Remotes:
+    im3sanger/dndscv,
     morinlab/GAMBLR.data,
     morinlab/GAMBLR.helpers
 Encoding: UTF-8
