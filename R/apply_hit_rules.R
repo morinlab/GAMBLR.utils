@@ -111,7 +111,8 @@
 #' \describe{
 #'   \item{\code{status}}{one row per sample and gene with a rule in the
 #'     sample's entity: \code{sample_id}, \code{entity}, \code{gene},
-#'     \code{rule}, \code{role}, \code{hit} (TRUE/FALSE), \code{hit_by} (the
+#'     \code{rule} (empty when nothing qualifies: conservative counting of a
+#'     gene of unknown role), \code{role}, \code{hit} (TRUE/FALSE), \code{hit_by} (the
 #'     terms hit, ";"-separated) and \code{complete} (every data type the rule
 #'     uses was assessed).}
 #'   \item{\code{matrix}}{samples by genes, 1 for a hit and 0 otherwise (NA for
@@ -205,15 +206,20 @@ apply_hit_rules = function(maf_data,
     def = def[!paste(def$sample_id, def$gene) %in% paste(status$sample_id, status$gene), , drop = FALSE]
     status = rbind(status, def)
   }
-  status = status[nzchar(status$rule), , drop = FALSE]
+  # rows with an empty rule are kept: the gene is counted in the entity but nothing qualifies (conservative counting
+  # of a gene whose role is unknown), which is reported as never hit rather than left out
   terms = strsplit(status$rule, " ", fixed = TRUE)
   all_terms = unique(unlist(terms))
   need_genes = unique(status$gene)
+  # other names of each gene (e.g. WHSC1 for NSD2, old histone names), as the data may use either
+  alias_map = unlist(lapply(need_genes, function(g){ a = expand_gene_aliases(g); stats::setNames(rep(g, length(a)), a) }))
+  to_rule_gene = function(x) unname(alias_map[as.character(x)])
 
   # ---- mutation evidence ----
   maf = as.data.frame(strip_genomic_classes(maf_data))
-  maf = maf[maf$Tumor_Sample_Barcode %in% meta$sample_id & maf$Hugo_Symbol %in% need_genes &
+  maf = maf[maf$Tumor_Sample_Barcode %in% meta$sample_id & maf$Hugo_Symbol %in% names(alias_map) &
               maf$Variant_Classification %in% GAMBLR.helpers::vc_nonSynonymous, , drop = FALSE]
+  maf$Hugo_Symbol = to_rule_gene(maf$Hugo_Symbol)
   key = function(s, g) paste(s, g, sep = "\r")
   mut_any = unique(key(maf$Tumor_Sample_Barcode, maf$Hugo_Symbol))
   trunc = maf$Variant_Classification %in% c("Nonsense_Mutation", "Frame_Shift_Del", "Frame_Shift_Ins", "Splice_Site")
@@ -222,7 +228,8 @@ apply_hit_rules = function(maf_data,
   if("MUT=HOTSPOT" %in% all_terms && nrow(maf)){
     coords = get_driver_coordinates(genome_build)
     if(hotspots == "all") coords = dplyr::bind_rows(coords, called_hotspot_coordinates(called_hotspots, genome_build))
-    coords = coords[coords$Hugo_Symbol %in% need_genes, , drop = FALSE]
+    coords = coords[coords$Hugo_Symbol %in% names(alias_map), , drop = FALSE]
+    coords$Hugo_Symbol = to_rule_gene(coords$Hugo_Symbol)
     if(nrow(coords)){
       ann = suppressMessages(suppressWarnings(
         annotate_curated_drivers(maf, genome_build = genome_build, custom_coordinates = coords)))
@@ -275,7 +282,8 @@ apply_hit_rules = function(maf_data,
       sv = as.data.frame(sv_data)
       if(!all(c("gene", "partner") %in% colnames(sv))) sv = as.data.frame(annotate_sv(sv, genome_build = genome_build))
       sv_assessed = intersect(meta$sample_id, unique(as.character(as.data.frame(sv_data)$tumour_sample_id)))
-      sv = sv[sv$tumour_sample_id %in% meta$sample_id & sv$gene %in% need_genes & !is.na(sv$partner), , drop = FALSE]
+      sv = sv[sv$tumour_sample_id %in% meta$sample_id & sv$gene %in% names(alias_map) & !is.na(sv$partner), , drop = FALSE]
+      sv$gene = to_rule_gene(sv$gene)
       if(nrow(sv)){
         sv_partners = split(as.character(sv$partner), key(sv$tumour_sample_id, sv$gene))
       }

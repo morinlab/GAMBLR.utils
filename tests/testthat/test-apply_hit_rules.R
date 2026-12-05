@@ -43,8 +43,9 @@ test_that("rules count mutations by mode and entity", {
   expect_false(st$hit[st$sample_id == "s1" & st$gene == "CREBBP"])  # missense outside curated regions
   expect_true(st$hit[st$sample_id == "s2" & st$gene == "CREBBP"])   # truncating, LOF gene
   expect_match(st$hit_by[st$sample_id == "s2" & st$gene == "CREBBP"], "MUT=TRUNC")
-  expect_false(any(st$gene == "GENEX"))                              # unknown role: nothing counts
-  expect_equal(dim(cons$matrix), c(4L, 3L))
+  genex = st[st$gene == "GENEX", ]                                   # unknown role: kept, never hit
+  expect_true(nrow(genex) == 2 && !any(genex$hit) && all(genex$rule == ""))
+  expect_equal(dim(cons$matrix), c(4L, 4L))                       # GENEX included, never hit
 })
 
 test_that("break-apart FISH counts for SV terms and makes them assessed", {
@@ -66,4 +67,28 @@ test_that("called hotspots convert to annotate_curated_drivers coordinates", {
   expect_equal(co$end, 148508728)
   expect_equal(co$class, "hotspot")
   expect_error(apply_hit_rules(toy_maf, toy_meta, hit_rules = toy_rules, hotspots = "all"), "called_hotspots")
+})
+
+test_that("summarize_hit_rules counts, tests and pools any-gene hits", {
+  st = data.frame(sample_id = rep(paste0("s", 1:40), each = 2), entity = rep(c("A", "B"), each = 40),
+                  gene = rep(c("G1", "G2"), 40), stringsAsFactors = FALSE)
+  st$hit = (st$gene == "G1" & st$entity == "A" & as.integer(sub("s", "", st$sample_id)) <= 15) |
+           (st$gene == "G2" & st$sample_id %in% c("s1", "s30"))
+  st$complete = TRUE; st$role = "lof"; st$rule = "MUT"
+  s = summarize_hit_rules(st)
+  g1 = s$genes[s$genes$gene == "G1", ]
+  expect_equal(g1$n_hit[g1$entity == "A"], 15L)
+  expect_equal(g1$n_samples[g1$entity == "A"], 20L)
+  expect_lt(g1$q_value[g1$entity == "A"], 0.001)
+  expect_equal(g1$ci_lower[g1$entity == "B"], 0)
+  expect_equal(s$any$n_hit[s$any$entity == "A"], 15L)    # s1 has both genes: counted once
+  expect_equal(s$any$n_hit[s$any$entity == "B"], 1L)
+})
+
+test_that("mutations annotated under a gene's other name count for it", {
+  rules = rbind(toy_rules, transform(toy_rules[toy_rules$gene == "EZH2" & toy_rules$entity == "*", ], gene = "NSD2"))
+  maf = rbind(toy_maf, transform(toy_maf[4, ], Hugo_Symbol = "WHSC1", Chromosome = "4", Start_Position = 1900000,
+                                 End_Position = 1900000))
+  r = apply_hit_rules(maf, toy_meta, hit_rules = rules, genome_build = "grch37")$status
+  expect_true(r$hit[r$sample_id == "s4" & r$gene == "NSD2"])
 })
