@@ -9,7 +9,9 @@
 #
 # Sources (local copies; not distributed with the package):
 #   DLBClass: DLBclass-tool maf2gsm.py, sv2gsm.py and
-#     gsm/feature_order.19Aug2024.txt.
+#     gsm/feature_order.19Aug2024.txt; the clusters (group) and the five
+#     features the final model doesn't use from src/format_data.py (see
+#     classifier_features_dlbclass_clusters.R).
 #   LymphGen: LymphGen 2, the version run in GAMBL ("Source LymphGen.R",
 #     Full.Uber.2020.txt, Fullmat.2020.txt, Featord.2020.txt,
 #     Study.samp.txt), with Version = 2 (its default). Model9() refits the
@@ -309,7 +311,11 @@ classifier_map = classifier_map %>%
   select(classifier, classifier_feature, group, feature_order, feature, value, min_level,
          submodels) %>%
   arrange(classifier, feature_order)
-stopifnot(setequal(classifier_map$classifier_feature[d], feature_order),
+stopifnot(setequal(classifier_map$classifier_feature[d], feature_order))
+source("data-raw/classifier_features_dlbclass_clusters.R")
+classifier_map = add_dlbclass_clusters(as.data.frame(classifier_map))
+features = filter(features, data_type != "cnv" | feature %in% classifier_map$feature)
+stopifnot(
           all(classifier_map$feature %in% features$feature),
           !anyDuplicated(unique(classifier_map[, c("classifier", "classifier_feature", "feature_order")])[, 1:2]))
 

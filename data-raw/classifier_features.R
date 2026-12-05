@@ -12,7 +12,10 @@
 #
 # Seeded from:
 #   DLBClass: maf2gsm.py, sv2gsm.py and gsm/feature_order.19Aug2024.txt in
-#     DLBclass-tool (163 features, GSM order kept in feature_order), with the
+#     DLBclass-tool (GSM order kept in feature_order; 158 of its 163 features:
+#     the five the final model doesn't use are dropped, and group gives the
+#     cluster(s) each feature is grouped under in src/format_data.py; see
+#     data-raw/classifier_features_dlbclass_clusters.R), with the
 #     MYD88.OTHER encoding taken as intended (a silent MYD88 mutation doesn't
 #     replace a non-silent one) rather than as maf2gsm.py implements it.
 #   LymphGen: the features LymphGen 2 (Model9, Version = 2) selects in each of its nine
