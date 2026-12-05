@@ -65,7 +65,7 @@ test_that(".dndscv_tidy leaves blacklisted genes out of the q values", {
 test_that("find_dndscv_blacklist_candidates flags genes missing from matched tumours", {
   sel = data.frame(gene_name = c("ART", "REAL", "FEW", "NS"), qglobal_cv = c(1e-5, 1e-5, 1e-3, 0.5),
                    n_mis = c(20, 20, 2, 20), n_non = 0, n_spl = 0, n_ind = 0,
-                   n_matched = c(0, 8, 0, 0), frac_unmatched = c(1, 0.6, 1, 1))
+                   n_matched = c(0, 8, 0, NA), frac_unmatched = c(1, 0.6, 1, NA))
   c1 = find_dndscv_blacklist_candidates(sel, cohort_frac_unmatched = 0.5)
   expect_equal(c1$gene_name, "ART")          # REAL has matched mutations; FEW too few expected; NS not significant
   expect_equal(c1$expected_matched, 10)

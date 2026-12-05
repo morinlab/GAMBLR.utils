@@ -233,7 +233,7 @@ get_dndscv_blacklist = function(){
 #' @param dndscv_result A [run_dndscv()] result from metadata with
 #'   `pairing_status` (or that table read back from a file).
 #' @param max_matched Largest number of non-silent mutations in matched tumours.
-#'   Default 1.
+#'   Default 0.
 #' @param min_expected_matched Smallest number of matched-tumour mutations
 #'   expected if the gene's mutations were spread like the cohort's tumours
 #'   (non-silent mutations x share of matched tumours). Default 3.
@@ -252,7 +252,7 @@ get_dndscv_blacklist = function(){
 #' find_dndscv_blacklist_candidates(sel)
 #' }
 find_dndscv_blacklist_candidates = function(dndscv_result,
-                                            max_matched = 1,
+                                            max_matched = 0,
                                             min_expected_matched = 3,
                                             max_q = 0.1,
                                             cohort_frac_unmatched = NULL){
@@ -268,7 +268,8 @@ find_dndscv_blacklist_candidates = function(dndscv_result,
   }
   r = dndscv_result
   n_nonsilent = r$n_matched / (1 - r$frac_unmatched)
-  n_nonsilent[r$frac_unmatched == 1] = (r$n_mis + r$n_non + r$n_spl + r$n_ind)[r$frac_unmatched == 1]
+  all_unm = which(r$frac_unmatched == 1)
+  n_nonsilent[all_unm] = (r$n_mis + r$n_non + r$n_spl + r$n_ind)[all_unm]
   r$expected_matched = n_nonsilent * (1 - cohort_frac_unmatched)
   keep = !is.na(r$qglobal_cv) & r$qglobal_cv <= max_q & !is.na(r$n_matched) &
     r$n_matched <= max_matched & r$expected_matched >= min_expected_matched

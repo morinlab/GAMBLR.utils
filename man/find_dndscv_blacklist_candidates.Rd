@@ -6,7 +6,7 @@
 \usage{
 find_dndscv_blacklist_candidates(
   dndscv_result,
-  max_matched = 1,
+  max_matched = 0,
   min_expected_matched = 3,
   max_q = 0.1,
   cohort_frac_unmatched = NULL
@@ -17,7 +17,7 @@ find_dndscv_blacklist_candidates(
 \code{pairing_status} (or that table read back from a file).}
 
 \item{max_matched}{Largest number of non-silent mutations in matched tumours.
-Default 1.}
+Default 0.}
 
 \item{min_expected_matched}{Smallest number of matched-tumour mutations
 expected if the gene's mutations were spread like the cohort's tumours
