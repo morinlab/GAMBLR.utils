@@ -6,30 +6,46 @@
 \usage{
 find_dndscv_blacklist_candidates(
   dndscv_result,
-  min_frac_unmatched = 0.75,
-  max_q = 0.1
+  max_matched = 1,
+  min_expected_matched = 3,
+  max_q = 0.1,
+  cohort_frac_unmatched = NULL
 )
 }
 \arguments{
 \item{dndscv_result}{A \code{\link[=run_dndscv]{run_dndscv()}} result from metadata with
-\code{pairing_status}.}
+\code{pairing_status} (or that table read back from a file).}
 
-\item{min_frac_unmatched}{Smallest share of non-silent mutations from
-unmatched tumours. Default 0.75.}
+\item{max_matched}{Largest number of non-silent mutations in matched tumours.
+Default 1.}
+
+\item{min_expected_matched}{Smallest number of matched-tumour mutations
+expected if the gene's mutations were spread like the cohort's tumours
+(non-silent mutations x share of matched tumours). Default 3.}
 
 \item{max_q}{Largest \code{qglobal_cv}. Default 0.1.}
+
+\item{cohort_frac_unmatched}{Share of the cohort's tumours without a matched
+normal. Taken from the result's \code{samples} attribute when there is one;
+give it for a table read back from a file.}
 }
 \value{
-The candidate rows, most unmatched first, with the cohort's own
-unmatched share in attribute \code{cohort_frac_unmatched} for comparison.
+The candidate rows, most expected matched mutations first, with
+\code{expected_matched} added.
 }
 \description{
-Genes significant in a \code{\link[=run_dndscv]{run_dndscv()}} result whose non-silent
-mutations come mostly from tumours without a matched normal, the signature
-of germline variants or mis-mapped reads. Review each candidate (and its
-gene family) before adding it to \code{inst/extdata/dndscv_blacklist.tsv}. Run
-it on large cohorts: in small ones the signal is too weak, which is why the
-blacklist is a curated list and not this rule.
+Genes significant in a \code{\link[=run_dndscv]{run_dndscv()}} result that have no (or
+almost no) non-silent mutations in tumours with a matched normal, although
+the cohort's matched tumours should have contributed several: the signature
+of germline variants or mis-mapped reads, which matched normals remove.
+Review each candidate (and its gene family) before adding it to
+\code{inst/extdata/dndscv_blacklist.tsv}.
+
+The rule compares a gene with its own cohort, so it works in cohorts that are
+mostly unmatched, where a fixed share of unmatched mutations would flag real
+drivers. It needs enough matched tumours to expect mutations there; in small
+cohorts the signal is too weak, which is why the blacklist is a curated list
+and not this rule.
 }
 \examples{
 \dontrun{

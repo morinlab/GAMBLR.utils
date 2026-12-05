@@ -1,7 +1,8 @@
 # Genes whose dNdScv results reflect read mis-mapping or germline variants, not somatic selection.
-# Found with find_dndscv_blacklist_candidates() (mostly unmatched-tumour mutations, often one dominant site) in
-# GAMBL DLBCL (2,096 patients, 41% unmatched; evidence: non-silent mutations, unmatched share, top site's share),
-# reviewed, and extended to every member of a family so smaller cohorts can't let another member through.
+# Found with find_dndscv_blacklist_candidates() (significant genes with no or almost no mutations in tumours with a
+# matched normal, where several were expected; often one dominant site) in GAMBL DLBCL, FL, BL, MCL, PBL, PMBCL and
+# HGBL-DH-BCL2 (2026-12-04; evidence: non-silent mutations, unmatched share, top site's share), reviewed, and extended
+# to every member of a family (hg19 RefCDS names) so smaller cohorts can't let another member through.
 # action: exclude = blacklisted (no q values); flag = kept and ranked, but marked for caution.
 gene	family	reason	evidence	action
 PRAMEF1	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
@@ -78,5 +79,38 @@ RPL10		one recurrent unmatched-only site (R210W, 23 unmatched, 0 matched); RPL p
 MAGEC1		many recurrent unmatched-only sites (germline polymorphisms; repetitive cancer-testis gene)	144, 78% unmatched, top site 12%	exclude
 MEF2BNB-MEF2B		read-through; MEF2B carries the same mutations (243/244) and is tested itself	q ~0, same as MEF2B	exclude
 CSNK2B-LY6G5B-1181		read-through; CSNK2B carries the same mutations and is tested itself	q 0.001, CSNK2B q 0.0009	exclude
+LILRB1		leukocyte receptor complex, highly polymorphic (germline / mis-mapping); recurrent unmatched-only site	BL 99, 100% unmatched, one site 97%; FL 23 (91%); MCL 16 (100%); no matched-tumour mutations	exclude
+TPRXL		repetitive coding sequence; recurrent unmatched-only site	PBL 28 and HGBL-DH-BCL2 28, one site 96-100%; FL 18; all unmatched	exclude
+NBPF1	NBPF	multi-copy family (read mis-mapping)	family member	exclude
+NBPF3	NBPF	multi-copy family (read mis-mapping)	family member	exclude
+NBPF4	NBPF	multi-copy family (read mis-mapping)	family member	exclude
+NBPF6	NBPF	multi-copy family (read mis-mapping)	family member	exclude
+NBPF8	NBPF	multi-copy family (read mis-mapping)	family member	exclude
+NBPF9	NBPF	multi-copy family (read mis-mapping)	family member	exclude
+NBPF10	NBPF	multi-copy family (read mis-mapping)	family member	exclude
+NBPF11	NBPF	multi-copy family (read mis-mapping)	BL 29, 100% unmatched, one site 48%	exclude
+NBPF12	NBPF	multi-copy family (read mis-mapping)	family member	exclude
+NBPF14	NBPF	multi-copy family (read mis-mapping)	family member	exclude
+NBPF15	NBPF	multi-copy family (read mis-mapping)	family member	exclude
+NBPF16	NBPF	multi-copy family (read mis-mapping)	BL 15, 100% unmatched, one site 53%	exclude
+NBPF20	NBPF	multi-copy family (read mis-mapping)	family member	exclude
+NBPF24	NBPF	multi-copy family (read mis-mapping)	family member	exclude
+FAM72A	FAM72	multi-copy family (read mis-mapping)	family member	exclude
+FAM72B	FAM72	multi-copy family (read mis-mapping)	family member	exclude
+FAM72C	FAM72	multi-copy family (read mis-mapping)	family member	exclude
+FAM72D	FAM72	multi-copy family (read mis-mapping)	BL 12, 100% unmatched, one site 58%	exclude
+GOLGA6L1	GOLGA6L	multi-copy family (read mis-mapping)	family member	exclude
+GOLGA6L2	GOLGA6L	multi-copy family (read mis-mapping)	family member	exclude
+GOLGA6L4	GOLGA6L	multi-copy family (read mis-mapping)	family member	exclude
+GOLGA6L6	GOLGA6L	multi-copy family (read mis-mapping)	family member	exclude
+GOLGA6L9	GOLGA6L	multi-copy family (read mis-mapping)	family member	exclude
+GOLGA6L10	GOLGA6L	multi-copy family (read mis-mapping)	family member	exclude
+GOLGA6L18	GOLGA6L	multi-copy family (read mis-mapping)	family member	exclude
+GOLGA6L19	GOLGA6L	multi-copy family (read mis-mapping)	family member	exclude
+GOLGA6L20	GOLGA6L	multi-copy family (read mis-mapping)	BL 10 and FL 5, 100% unmatched	exclude
+VCX	VCX	multi-copy X-linked family (read mis-mapping)	family member	exclude
+VCX2	VCX	multi-copy X-linked family (read mis-mapping)	FL 3, 100% unmatched	exclude
+VCX3A	VCX	multi-copy X-linked family (read mis-mapping)	family member	exclude
+VCX3B	VCX	multi-copy X-linked family (read mis-mapping)	family member	exclude
 EIF5AL1		retrocopy of EIF5A (parent-gene reads can mis-map); kept, flagged	9 missense, 1 synonymous	flag
 FKBP1C		retrocopy of FKBP1A (parent-gene reads can mis-map); kept, flagged	16 missense, 0 synonymous	flag

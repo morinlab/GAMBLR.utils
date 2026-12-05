@@ -59,8 +59,9 @@
 #'   retrocopies),
 #'   `readthrough` (read-through transcripts such as MEF2BNB-MEF2B, which repeat
 #'   their parent genes' signal; no q values, like blacklisted genes), and, when
-#'   the metadata has `pairing_status`, `frac_unmatched` (share of the gene's
-#'   non-silent mutations from tumours without a matched normal) and
+#'   the metadata has `pairing_status`, `n_matched` (the gene's non-silent
+#'   mutations in tumours with a matched normal), `frac_unmatched` (share of its
+#'   non-silent mutations from tumours without one) and
 #'   `top_site_frac` (share of them at its most recurrent site), which
 #'   [find_dndscv_blacklist_candidates()] uses. Attributes: `samples`
 #'   (the samples analysed), `globaldnds`, `excluded_samples` (dNdScv's
@@ -177,9 +178,11 @@ run_dndscv = function(maf_data,
   am$site = paste(am$chr, am$pos, am$mut)
   by_gene = split(am, am$gene)
   s = data.frame(gene_name = names(by_gene),
+                 n_matched = vapply(by_gene, function(x) sum(!x$unm), numeric(1)),
                  frac_unmatched = vapply(by_gene, function(x) mean(x$unm), numeric(1)),
                  top_site_frac = vapply(by_gene, function(x) max(table(x$site)) / nrow(x), numeric(1)))
   i = match(sel$gene_name, s$gene_name)
+  sel$n_matched = s$n_matched[i]
   sel$frac_unmatched = s$frac_unmatched[i]
   sel$top_site_frac = s$top_site_frac[i]
   sel
@@ -189,8 +192,8 @@ run_dndscv = function(maf_data,
 #'
 #' @description Genes whose dNdScv results reflect read mis-mapping or germline
 #' variants rather than somatic selection: members of multi-copy families
-#' (PRAMEF, KIR, SPATA31, FRG2, SPANX, PPIAL4), a few single genes (RPTN,
-#' CRLF2, TBC1D29, RPL10, MAGEC1) and two read-throughs that were significant
+#' (PRAMEF, KIR, SPATA31, FRG2, SPANX, PPIAL4, NBPF, FAM72, GOLGA6L, VCX), a few
+#' single genes (RPTN, CRLF2, TBC1D29, RPL10, MAGEC1, LILRB1, TPRXL) and two read-throughs that were significant
 #' only as copies of their parent genes (all read-throughs are also excluded by
 #' rule; see [run_dndscv()]). Found with
 #' [find_dndscv_blacklist_candidates()], reviewed, and extended to whole
@@ -214,21 +217,33 @@ get_dndscv_blacklist = function(){
 
 #' @title Candidate additions to the dNdScv blacklist
 #'
-#' @description Genes significant in a [run_dndscv()] result whose non-silent
-#' mutations come mostly from tumours without a matched normal, the signature
-#' of germline variants or mis-mapped reads. Review each candidate (and its
-#' gene family) before adding it to `inst/extdata/dndscv_blacklist.tsv`. Run
-#' it on large cohorts: in small ones the signal is too weak, which is why the
-#' blacklist is a curated list and not this rule.
+#' @description Genes significant in a [run_dndscv()] result that have no (or
+#' almost no) non-silent mutations in tumours with a matched normal, although
+#' the cohort's matched tumours should have contributed several: the signature
+#' of germline variants or mis-mapped reads, which matched normals remove.
+#' Review each candidate (and its gene family) before adding it to
+#' `inst/extdata/dndscv_blacklist.tsv`.
+#'
+#' The rule compares a gene with its own cohort, so it works in cohorts that are
+#' mostly unmatched, where a fixed share of unmatched mutations would flag real
+#' drivers. It needs enough matched tumours to expect mutations there; in small
+#' cohorts the signal is too weak, which is why the blacklist is a curated list
+#' and not this rule.
 #'
 #' @param dndscv_result A [run_dndscv()] result from metadata with
-#'   `pairing_status`.
-#' @param min_frac_unmatched Smallest share of non-silent mutations from
-#'   unmatched tumours. Default 0.75.
+#'   `pairing_status` (or that table read back from a file).
+#' @param max_matched Largest number of non-silent mutations in matched tumours.
+#'   Default 1.
+#' @param min_expected_matched Smallest number of matched-tumour mutations
+#'   expected if the gene's mutations were spread like the cohort's tumours
+#'   (non-silent mutations x share of matched tumours). Default 3.
 #' @param max_q Largest `qglobal_cv`. Default 0.1.
+#' @param cohort_frac_unmatched Share of the cohort's tumours without a matched
+#'   normal. Taken from the result's `samples` attribute when there is one;
+#'   give it for a table read back from a file.
 #'
-#' @return The candidate rows, most unmatched first, with the cohort's own
-#'   unmatched share in attribute `cohort_frac_unmatched` for comparison.
+#' @return The candidate rows, most expected matched mutations first, with
+#'   `expected_matched` added.
 #' @export
 #'
 #' @examples
@@ -236,17 +251,29 @@ get_dndscv_blacklist = function(){
 #' sel = run_dndscv(maf, meta)
 #' find_dndscv_blacklist_candidates(sel)
 #' }
-find_dndscv_blacklist_candidates = function(dndscv_result, min_frac_unmatched = 0.75, max_q = 0.1){
-  if(!"frac_unmatched" %in% colnames(dndscv_result)){
-    stop("dndscv_result has no frac_unmatched: run run_dndscv() with metadata that has pairing_status")
+find_dndscv_blacklist_candidates = function(dndscv_result,
+                                            max_matched = 1,
+                                            min_expected_matched = 3,
+                                            max_q = 0.1,
+                                            cohort_frac_unmatched = NULL){
+  if(!"n_matched" %in% colnames(dndscv_result)){
+    stop("dndscv_result has no n_matched: run run_dndscv() with metadata that has pairing_status")
   }
-  r = dndscv_result[!is.na(dndscv_result$qglobal_cv) & dndscv_result$qglobal_cv <= max_q &
-                      !is.na(dndscv_result$frac_unmatched) & dndscv_result$frac_unmatched >= min_frac_unmatched, ,
-                    drop = FALSE]
-  r = r[order(-r$frac_unmatched), , drop = FALSE]
-  meta = attr(dndscv_result, "samples")
-  attr(r, "cohort_frac_unmatched") = if(!is.null(meta) && "pairing_status" %in% colnames(meta))
-    mean(!meta$pairing_status %in% "matched") else NA_real_
+  if(is.null(cohort_frac_unmatched)){
+    meta = attr(dndscv_result, "samples")
+    if(is.null(meta) || !"pairing_status" %in% colnames(meta)){
+      stop("give cohort_frac_unmatched: dndscv_result has no samples attribute with pairing_status")
+    }
+    cohort_frac_unmatched = mean(!meta$pairing_status %in% "matched")
+  }
+  r = dndscv_result
+  n_nonsilent = r$n_matched / (1 - r$frac_unmatched)
+  n_nonsilent[r$frac_unmatched == 1] = (r$n_mis + r$n_non + r$n_spl + r$n_ind)[r$frac_unmatched == 1]
+  r$expected_matched = n_nonsilent * (1 - cohort_frac_unmatched)
+  keep = !is.na(r$qglobal_cv) & r$qglobal_cv <= max_q & !is.na(r$n_matched) &
+    r$n_matched <= max_matched & r$expected_matched >= min_expected_matched
+  r = r[keep, , drop = FALSE]
+  r = r[order(-r$expected_matched), , drop = FALSE]
   rownames(r) = NULL
   r
 }

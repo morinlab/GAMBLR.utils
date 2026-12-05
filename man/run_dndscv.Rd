@@ -60,8 +60,9 @@ these are the positive-selection tests), \code{ashm}, \code{blacklisted}, \code{
 retrocopies),
 \code{readthrough} (read-through transcripts such as MEF2BNB-MEF2B, which repeat
 their parent genes' signal; no q values, like blacklisted genes), and, when
-the metadata has \code{pairing_status}, \code{frac_unmatched} (share of the gene's
-non-silent mutations from tumours without a matched normal) and
+the metadata has \code{pairing_status}, \code{n_matched} (the gene's non-silent
+mutations in tumours with a matched normal), \code{frac_unmatched} (share of its
+non-silent mutations from tumours without one) and
 \code{top_site_frac} (share of them at its most recurrent site), which
 \code{\link[=find_dndscv_blacklist_candidates]{find_dndscv_blacklist_candidates()}} uses. Attributes: \code{samples}
 (the samples analysed), \code{globaldnds}, \code{excluded_samples} (dNdScv's
