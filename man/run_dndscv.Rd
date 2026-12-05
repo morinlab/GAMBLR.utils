@@ -79,7 +79,9 @@ the whole exome, so targeted panels and mRNA-seq samples are dropped, with
 a message);
 \item keeps one tumour per patient (earliest time point, then genome over
 capture, then matched over unmatched), so trios and time series don't count
-a patient's mutations twice;
+a patient's mutations twice. This chooses between biopsies: within a
+biopsy, \code{get_gambl_metadata()} has already picked the genome or the exome;
+pass its rows as they are;
 \item keeps only mutations of samples in \code{these_samples_metadata};
 \item converts \code{maf_data} to dNdScv's input (no "chr" prefix, one row per
 mutation).
