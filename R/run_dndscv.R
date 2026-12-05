@@ -14,7 +14,7 @@
 #'   biopsy, `get_gambl_metadata()` has already picked the genome or the exome;
 #'   pass its rows as they are;
 #' * keeps only mutations of samples in `these_samples_metadata`;
-#' * converts `maf_data` to dNdScv's input (no "chr" prefix, one row per
+#' * converts `maf_data` to dNdScv's input (chromosome names as in the reference, one row per
 #'   mutation).
 #'
 #' Tests are one-sided (positive selection) by default. dNdScv's two-sided tests
@@ -35,9 +35,16 @@
 #' @param these_samples_metadata Metadata of the samples to analyse (sample_id;
 #'   seq_type; optionally patient_id, time_point, pairing_status, protocol).
 #' @param genome_build "grch37" (uses dNdScv's bundled hg19 reference and
-#'   covariates) or "hg38" (needs `refdb`).
-#' @param refdb Path to a dNdScv RefCDS .rda file. Required for hg38; built
-#'   once with [dndscv::buildref()].
+#'   covariates) or "hg38" (needs `refdb`). `maf_data` must be in the same build.
+#' @param refdb Path to a dNdScv RefCDS .rda file. Required for hg38, e.g.
+#'   `RefCDS_human_GRCh38.p12_dNdScv.0.1.0.rda` from
+#'   https://github.com/im3sanger/dndscv_data, or one built with
+#'   [dndscv::buildref()]. Chromosome names follow the reference ("chr1" or "1").
+#' @param cv Gene covariates for dNdScv's background model: "hg19" (the default
+#'   with dNdScv's bundled reference), a matrix with genes as row names, or the
+#'   path of an .rda holding one (e.g. `covariates_hg19_hg38_epigenome_pcawg.rda`
+#'   from the same repository), or NULL for none. Genes of the reference missing
+#'   from the matrix get the mean of each covariate, with a message.
 #' @param ashm_genes Genes to flag as aSHM targets (for example the genes of the
 #'   curated aSHM regions in the reference database).
 #' @param blacklist Exclude the genes of [get_dndscv_blacklist()] (default
@@ -57,8 +64,11 @@
 #'   these are the positive-selection tests), `ashm`, `blacklisted`, `flag`
 #'   (a caution from the blacklist file for genes kept in the ranking, such as
 #'   retrocopies),
-#'   `readthrough` (read-through transcripts such as MEF2BNB-MEF2B, which repeat
-#'   their parent genes' signal; no q values, like blacklisted genes), and, when
+#'   `readthrough` (read-through transcripts, which repeat their parent genes'
+#'   signal; no q values, like blacklisted genes: hyphenated names joining two
+#'   genes of the reference, such as MEF2BNB-MEF2B, and clone-named models such
+#'   as AL662899.2 whose coding exons span two genes that don't overlap each
+#'   other), and, when
 #'   the metadata has `pairing_status`, `n_matched` (the gene's non-silent
 #'   mutations in tumours with a matched normal), `frac_unmatched` (share of its
 #'   non-silent mutations from tumours without one) and
@@ -84,6 +94,7 @@ run_dndscv = function(maf_data,
                       these_samples_metadata,
                       genome_build = "grch37",
                       refdb = NULL,
+                      cv = NULL,
                       ashm_genes = NULL,
                       blacklist = TRUE,
                       one_per_patient = TRUE,
@@ -95,17 +106,61 @@ run_dndscv = function(maf_data,
     stop("run_dndscv needs the dndscv package: remotes::install_github(\"im3sanger/dndscv\")")
   }
   genome_build = tolower(genome_build)
+  chr_prefix = FALSE
+  rt_genes = character()
+  n_cv_imputed = 0
   if(genome_build %in% c("grch37", "hg19")){
     refdb = if(is.null(refdb)) "hg19" else refdb
-    cv = if(identical(refdb, "hg19")) "hg19" else NULL
+    if(is.null(cv) && identical(refdb, "hg19")) cv = "hg19"
+    if(identical(refdb, "hg19")){
+      env = new.env()
+      utils::data("refcds_hg19", package = "dndscv", envir = env)
+      rt_genes = .dndscv_spanning_models(env$RefCDS)
+      rm(env)
+    }
   }else if(genome_build %in% c("hg38", "grch38")){
-    if(is.null(refdb)) stop("genome_build hg38 needs refdb: a RefCDS .rda built with dndscv::buildref()")
-    cv = NULL
+    if(is.null(refdb)) stop("genome_build hg38 needs refdb: a RefCDS .rda (dndscv_data, or built with dndscv::buildref())")
   }else{
     stop("genome_build must be grch37 or hg38")
   }
+  refdb_label = refdb
+  if(!identical(refdb, "hg19")){
+    if(!is.character(refdb) || !file.exists(refdb)) stop("refdb must be \"hg19\" or the path of a RefCDS .rda")
+    # read the reference only for its chromosome names and genes; dNdScv loads the file itself (it also needs the
+    # file's gr_genes object)
+    env = new.env()
+    load(refdb, envir = env)
+    if(!all(c("RefCDS", "gr_genes") %in% ls(env))) stop(refdb, " needs RefCDS and gr_genes objects")
+    chr_prefix = grepl("^chr", env$RefCDS[[1]]$chr)
+    ref_genes = vapply(env$RefCDS, function(x) x$gene_name, "")
+    rt_genes = .dndscv_spanning_models(env$RefCDS)
+    rm(env)
+    if(is.character(cv) && !identical(cv, "hg19")){
+      env = new.env()
+      load(cv, envir = env)
+      cv = get(ls(env)[1], envir = env)
+    }
+    if(is.matrix(cv) || is.data.frame(cv)){
+      cv = as.matrix(cv)
+      # isoform entries (CDKN2A.p16INK4a) use their gene's covariates
+      iso = setdiff(ref_genes[grepl("\\.", ref_genes)], rownames(cv))
+      base = sub("\\..*$", "", iso)
+      iso = iso[base %in% rownames(cv)]
+      if(length(iso)) cv = rbind(cv, `rownames<-`(cv[sub("\\..*$", "", iso), , drop = FALSE], iso))
+      miss = setdiff(ref_genes, rownames(cv))
+      n_cv_imputed = length(miss)
+      if(n_cv_imputed){
+        message(n_cv_imputed, " of ", length(ref_genes), " reference genes have no covariates; ",
+                "they get the mean of each covariate")
+        fill = matrix(colMeans(cv, na.rm = TRUE), nrow = n_cv_imputed, ncol = ncol(cv), byrow = TRUE,
+                      dimnames = list(miss, colnames(cv)))
+        cv = rbind(cv, fill)
+      }
+      cv = cv[ref_genes, , drop = FALSE]
+    }
+  }
   meta = .dndscv_samples(these_samples_metadata, one_per_patient)
-  muts = .dndscv_input(maf_data, meta$sample_id)
+  muts = .dndscv_input(maf_data, meta$sample_id, chr_prefix)
   if(!nrow(muts)) stop("no mutations left for the samples in these_samples_metadata")
   missing = setdiff(meta$sample_id, muts$sampleID)
   if(length(missing)){
@@ -115,13 +170,15 @@ run_dndscv = function(maf_data,
   d = dndscv::dndscv(muts, refdb = refdb, cv = cv, onesided = onesided, outmats = FALSE,
                      max_muts_per_gene_per_sample = max_muts_per_gene_per_sample,
                      max_coding_muts_per_sample = max_coding_muts_per_sample, ...)
-  sel = .dndscv_tidy(d, meta, ashm_genes, blacklist, onesided)
+  sel = .dndscv_tidy(d, meta, ashm_genes, blacklist, onesided, rt_genes)
   sel = sel[, c("gene", setdiff(colnames(sel), "gene"))]
   rownames(sel) = NULL
   attr(sel, "samples") = meta
   attr(sel, "globaldnds") = d$globaldnds
   attr(sel, "excluded_samples") = d$exclsamples
-  attr(sel, "settings") = list(genome_build = genome_build, refdb = refdb, onesided = onesided,
+  attr(sel, "settings") = list(genome_build = genome_build, refdb = refdb_label,
+                               covariates = if(is.character(cv)) cv else if(is.null(cv)) "none" else "matrix",
+                               covariates_imputed = n_cv_imputed, onesided = onesided,
                                blacklist = blacklist, one_per_patient = one_per_patient,
                                max_muts_per_gene_per_sample = max_muts_per_gene_per_sample,
                                max_coding_muts_per_sample = max_coding_muts_per_sample,
@@ -131,7 +188,7 @@ run_dndscv = function(maf_data,
 }
 
 # dNdScv's sel_cv -> output columns (renamed one-sided tests, blacklist, q values, site summary)
-.dndscv_tidy = function(d, meta, ashm_genes = NULL, blacklist = TRUE, onesided = TRUE){
+.dndscv_tidy = function(d, meta, ashm_genes = NULL, blacklist = TRUE, onesided = TRUE, readthrough_genes = character()){
   sel = as.data.frame(d$sel_cv)
   if(isTRUE(onesided)){
     # dNdScv names its positive-selection tests differently when onesided = TRUE
@@ -149,7 +206,7 @@ run_dndscv = function(maf_data,
   sel$blacklisted = isTRUE(blacklist) & sel$gene %in% bl$gene[bl$action == "exclude"]
   fl = bl[bl$action == "flag", , drop = FALSE]
   sel$flag = fl$reason[match(sel$gene, fl$gene)]
-  sel$readthrough = .dndscv_readthrough(sel$gene_name)
+  sel$readthrough = .dndscv_readthrough(sel$gene_name) | sel$gene_name %in% readthrough_genes
   # Benjamini-Hochberg q values among the genes that aren't blacklisted or read-throughs
   ok = !sel$blacklisted & !sel$readthrough
   for(p in intersect(pcols, colnames(sel))){
@@ -168,6 +225,30 @@ run_dndscv = function(maf_data,
 .dndscv_readthrough = function(gene_names){
   parts = strsplit(gene_names, "-", fixed = TRUE)
   vapply(parts, function(p) length(p) > 1 && sum(p %in% gene_names) >= 2, logical(1))
+}
+
+# clone-named gene models (AL662899.2) whose coding exons overlap two or more genes that don't overlap each other:
+# unnamed read-throughs, which dNdScv credits with their parent genes' mutations. Named genes are left alone (gene
+# clusters with shared exons, such as PCDHA or UGT1A, and named loci such as COG8 overlap several genes too).
+.dndscv_spanning_models = function(RefCDS){
+  g = vapply(RefCDS, function(x) x$gene_name, "")
+  clone = grepl("^[A-Z]{1,2}[0-9]{5,6}\\.[0-9]+$", g)
+  if(!any(clone)) return(character())
+  ex = do.call(rbind, lapply(seq_along(RefCDS), function(i){
+    iv = RefCDS[[i]]$intervals_cds
+    data.frame(gene = g[i], chr = RefCDS[[i]]$chr, start = iv[, 1], end = iv[, 2])
+  }))
+  gr = GenomicRanges::GRanges(ex$chr, IRanges::IRanges(ex$start, ex$end), gene = ex$gene)
+  q = gr[gr$gene %in% g[clone]]
+  ol = GenomicRanges::findOverlaps(q, gr)
+  pairs = unique(data.frame(g = q$gene[S4Vectors::queryHits(ol)], other = gr$gene[S4Vectors::subjectHits(ol)]))
+  pairs = pairs[pairs$g != pairs$other, ]
+  cand = names(which(table(pairs$g) >= 2))
+  overlaps = function(a, b) any(IRanges::overlapsAny(gr[gr$gene == a], gr[gr$gene == b]))
+  cand[vapply(cand, function(x){
+    o = pairs$other[pairs$g == x]
+    any(utils::combn(o, 2, FUN = function(p) !overlaps(p[1], p[2])))
+  }, logical(1))]
 }
 
 # per gene: share of non-silent mutations from unmatched tumours, and share at the most recurrent site
@@ -192,8 +273,10 @@ run_dndscv = function(maf_data,
 #'
 #' @description Genes whose dNdScv results reflect read mis-mapping or germline
 #' variants rather than somatic selection: members of multi-copy families
-#' (PRAMEF, KIR, SPATA31, FRG2, SPANX, PPIAL4, NBPF, FAM72, GOLGA6L, VCX), a few
-#' single genes (RPTN, CRLF2, TBC1D29, RPL10, MAGEC1, LILRB1, TPRXL) and two read-throughs that were significant
+#' (PRAMEF, KIR, SPATA31, FRG2, SPANX, PPIAL4, NBPF, FAM72, GOLGA6L, VCX, CNTNAP3,
+#' LILR, KRTAP10, AGAP), a few
+#' single genes (RPTN, CRLF2, TBC1D29, RPL10, MAGEC1, TPRXL, NOP16, AC243756.1, and
+#' AC097634.4, a clone-named model over FOXP1's exons) and two read-throughs that were significant
 #' only as copies of their parent genes (all read-throughs are also excluded by
 #' rule; see [run_dndscv()]). Found with
 #' [find_dndscv_blacklist_candidates()], reviewed, and extended to whole
@@ -314,7 +397,7 @@ find_dndscv_blacklist_candidates = function(dndscv_result,
 }
 
 # maf_data -> dNdScv's sampleID, chr, pos, ref, mut
-.dndscv_input = function(maf_data, sample_ids){
+.dndscv_input = function(maf_data, sample_ids, chr_prefix = FALSE){
   maf = as.data.frame(maf_data)
   need = c("Tumor_Sample_Barcode", "Chromosome", "Start_Position", "Reference_Allele", "Tumor_Seq_Allele2")
   if(!all(need %in% colnames(maf))) stop("maf_data needs columns ", paste(need, collapse = ", "))
@@ -325,7 +408,7 @@ find_dndscv_blacklist_candidates = function(dndscv_result,
     maf = maf[!outside, , drop = FALSE]
   }
   muts = data.frame(sampleID = maf$Tumor_Sample_Barcode,
-                    chr = sub("^chr", "", as.character(maf$Chromosome)),
+                    chr = paste0(if(chr_prefix) "chr" else "", sub("^chr", "", as.character(maf$Chromosome))),
                     pos = as.integer(maf$Start_Position),
                     ref = as.character(maf$Reference_Allele),
                     mut = as.character(maf$Tumor_Seq_Allele2))

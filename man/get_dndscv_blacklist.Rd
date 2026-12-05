@@ -12,8 +12,10 @@ A data frame of blacklisted (\code{action} "exclude") and flagged genes.
 \description{
 Genes whose dNdScv results reflect read mis-mapping or germline
 variants rather than somatic selection: members of multi-copy families
-(PRAMEF, KIR, SPATA31, FRG2, SPANX, PPIAL4, NBPF, FAM72, GOLGA6L, VCX), a few
-single genes (RPTN, CRLF2, TBC1D29, RPL10, MAGEC1, LILRB1, TPRXL) and two read-throughs that were significant
+(PRAMEF, KIR, SPATA31, FRG2, SPANX, PPIAL4, NBPF, FAM72, GOLGA6L, VCX, CNTNAP3,
+LILR, KRTAP10, AGAP), a few
+single genes (RPTN, CRLF2, TBC1D29, RPL10, MAGEC1, TPRXL, NOP16, AC243756.1, and
+AC097634.4, a clone-named model over FOXP1's exons) and two read-throughs that were significant
 only as copies of their parent genes (all read-throughs are also excluded by
 rule; see \code{\link[=run_dndscv]{run_dndscv()}}). Found with
 \code{\link[=find_dndscv_blacklist_candidates]{find_dndscv_blacklist_candidates()}}, reviewed, and extended to whole

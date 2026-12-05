@@ -4,6 +4,8 @@
 # HGBL-DH-BCL2 (2026-12-04; evidence: non-silent mutations, unmatched share, top site's share), reviewed, and extended
 # to every member of a family (hg19 RefCDS names) so smaller cohorts can't let another member through.
 # action: exclude = blacklisted (no q values); flag = kept and ranked, but marked for caution.
+# 2026-12-05: families found in the hg38 run (dNdScv GRCh38.p12 reference, hg38 calls) added: CNTNAP3, LILR (whole
+# cluster), KRTAP10, AGAP (10q11 paralogs AGAP4-AGAP11), and single genes NOP16 and AC243756.1.
 gene	family	reason	evidence	action
 PRAMEF1	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
 PRAMEF2	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
@@ -79,7 +81,7 @@ RPL10		one recurrent unmatched-only site (R210W, 23 unmatched, 0 matched); RPL p
 MAGEC1		many recurrent unmatched-only sites (germline polymorphisms; repetitive cancer-testis gene)	144, 78% unmatched, top site 12%	exclude
 MEF2BNB-MEF2B		read-through; MEF2B carries the same mutations (243/244) and is tested itself	q ~0, same as MEF2B	exclude
 CSNK2B-LY6G5B-1181		read-through; CSNK2B carries the same mutations and is tested itself	q 0.001, CSNK2B q 0.0009	exclude
-LILRB1		leukocyte receptor complex, highly polymorphic (germline / mis-mapping); recurrent unmatched-only site	BL 99, 100% unmatched, one site 97%; FL 23 (91%); MCL 16 (100%); no matched-tumour mutations	exclude
+LILRB1	LILR	leukocyte receptor complex, highly polymorphic (germline / mis-mapping); recurrent unmatched-only site	BL 99, 100% unmatched, one site 97%; FL 23 (91%); MCL 16 (100%); no matched-tumour mutations	exclude
 TPRXL		repetitive coding sequence; recurrent unmatched-only site	PBL 28 and HGBL-DH-BCL2 28, one site 96-100%; FL 18; all unmatched	exclude
 NBPF1	NBPF	multi-copy family (read mis-mapping)	family member	exclude
 NBPF3	NBPF	multi-copy family (read mis-mapping)	family member	exclude
@@ -114,3 +116,38 @@ VCX3A	VCX	multi-copy X-linked family (read mis-mapping)	family member	exclude
 VCX3B	VCX	multi-copy X-linked family (read mis-mapping)	family member	exclude
 EIF5AL1		retrocopy of EIF5A (parent-gene reads can mis-map); kept, flagged	9 missense, 1 synonymous	flag
 FKBP1C		retrocopy of FKBP1A (parent-gene reads can mis-map); kept, flagged	16 missense, 0 synonymous	flag
+CNTNAP3B	CNTNAP3	segmental duplication paralogs (read mis-mapping)	hg38: CNTNAP3B BL 208, DLBCL 80, FL 60, MCL 20; 98-100% unmatched; no matched-tumour mutations	exclude
+CNTNAP3	CNTNAP3	segmental duplication paralogs (read mis-mapping)	family member	exclude
+LILRA6	LILR	leukocyte receptor complex, highly polymorphic (germline / mis-mapping); recurrent unmatched-only site	hg38: DLBCL 125 (98% unmatched, one site 86%), BL 71 (100%, 77%)	exclude
+LILRB3	LILR	leukocyte receptor complex, highly polymorphic (germline / mis-mapping)	hg38: DLBCL 49 (96% unmatched), BL 40, FL 17, MCL 12 (94-100%)	exclude
+LILRA1	LILR	leukocyte receptor complex, highly polymorphic (germline / mis-mapping)	family member	exclude
+LILRA2	LILR	leukocyte receptor complex, highly polymorphic (germline / mis-mapping)	family member	exclude
+LILRA3	LILR	leukocyte receptor complex, highly polymorphic (germline / mis-mapping)	family member	exclude
+LILRA4	LILR	leukocyte receptor complex, highly polymorphic (germline / mis-mapping)	family member	exclude
+LILRA5	LILR	leukocyte receptor complex, highly polymorphic (germline / mis-mapping)	family member	exclude
+LILRB2	LILR	leukocyte receptor complex, highly polymorphic (germline / mis-mapping)	family member	exclude
+LILRB4	LILR	leukocyte receptor complex, highly polymorphic (germline / mis-mapping)	family member	exclude
+LILRB5	LILR	leukocyte receptor complex, highly polymorphic (germline / mis-mapping)	family member	exclude
+KRTAP10-7	KRTAP10	keratin-associated protein cluster, near-identical paralogs (read mis-mapping)	hg38: KRTAP10-7 DLBCL 53 (92% unmatched, one site 74%), BL 23 (96%)	exclude
+KRTAP10-1	KRTAP10	keratin-associated protein cluster, near-identical paralogs (read mis-mapping)	family member	exclude
+KRTAP10-2	KRTAP10	keratin-associated protein cluster, near-identical paralogs (read mis-mapping)	family member	exclude
+KRTAP10-3	KRTAP10	keratin-associated protein cluster, near-identical paralogs (read mis-mapping)	family member	exclude
+KRTAP10-4	KRTAP10	keratin-associated protein cluster, near-identical paralogs (read mis-mapping)	family member	exclude
+KRTAP10-5	KRTAP10	keratin-associated protein cluster, near-identical paralogs (read mis-mapping)	family member	exclude
+KRTAP10-6	KRTAP10	keratin-associated protein cluster, near-identical paralogs (read mis-mapping)	family member	exclude
+KRTAP10-8	KRTAP10	keratin-associated protein cluster, near-identical paralogs (read mis-mapping)	family member	exclude
+KRTAP10-9	KRTAP10	keratin-associated protein cluster, near-identical paralogs (read mis-mapping)	family member	exclude
+KRTAP10-10	KRTAP10	keratin-associated protein cluster, near-identical paralogs (read mis-mapping)	family member	exclude
+KRTAP10-11	KRTAP10	keratin-associated protein cluster, near-identical paralogs (read mis-mapping)	family member	exclude
+KRTAP10-12	KRTAP10	keratin-associated protein cluster, near-identical paralogs (read mis-mapping)	family member	exclude
+AGAP9	AGAP	10q11 segmental duplication paralogs (read mis-mapping)	hg38: AGAP9 BL 31 (97% unmatched), DLBCL 17, FL 9 (100%)	exclude
+AGAP4	AGAP	10q11 segmental duplication paralogs (read mis-mapping)	family member	exclude
+AGAP5	AGAP	10q11 segmental duplication paralogs (read mis-mapping)	family member	exclude
+AGAP6	AGAP	10q11 segmental duplication paralogs (read mis-mapping)	family member	exclude
+AGAP7	AGAP	10q11 segmental duplication paralogs (read mis-mapping)	family member	exclude
+AGAP8	AGAP	10q11 segmental duplication paralogs (read mis-mapping)	family member	exclude
+AGAP10	AGAP	10q11 segmental duplication paralogs (read mis-mapping)	family member	exclude
+AGAP11	AGAP	10q11 segmental duplication paralogs (read mis-mapping)	family member	exclude
+NOP16		recurrent unmatched-only site (germline or mis-mapping)	hg38: DLBCL 131 (100% unmatched, one site 97%), BL 46 (100%, 98%), MCL 9	exclude
+AC243756.1		unannotated hg38 model; recurrent unmatched-only site	hg38: DLBCL 33 (100% unmatched, one site 100%), BL 11 (100%)	exclude
+AC097634.4		clone-named Ensembl model lying over FOXP1's coding exons (hg38 p12 reference): repeats FOXP1's mutations (case-by-case decision, not a rule)	hg38: HGBL-DH-BCL2 10 (q 0.07), DLBCL 22; all inside FOXP1	exclude

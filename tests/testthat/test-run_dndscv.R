@@ -71,3 +71,14 @@ test_that("find_dndscv_blacklist_candidates flags genes missing from matched tum
   expect_equal(c1$expected_matched, 10)
   expect_error(find_dndscv_blacklist_candidates(sel), "cohort_frac_unmatched")
 })
+
+test_that(".dndscv_spanning_models finds clone-named read-throughs, not named clusters", {
+  m = function(name, ...) list(gene_name = name, chr = "chr6", intervals_cds = rbind(...))
+  RefCDS = list(m("CSNK2B", c(100, 150), c(200, 250)),
+                m("LY6G5B", c(400, 450)),
+                m("AL662899.2", c(200, 250), c(400, 450)),          # spans CSNK2B and LY6G5B
+                m("PCDHA1", c(1000, 1100)), m("PCDHA2", c(1000, 1100)),
+                m("PCDHA3", c(1000, 1100)),                          # cluster sharing exons: named, left alone
+                m("AC000001.1", c(1000, 1100)))                      # overlaps genes that overlap each other
+  expect_equal(GAMBLR.utils:::.dndscv_spanning_models(RefCDS), "AL662899.2")
+})

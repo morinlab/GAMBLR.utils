@@ -9,6 +9,7 @@ run_dndscv(
   these_samples_metadata,
   genome_build = "grch37",
   refdb = NULL,
+  cv = NULL,
   ashm_genes = NULL,
   blacklist = TRUE,
   one_per_patient = TRUE,
@@ -28,10 +29,18 @@ whole exome: a table restricted to selected genes gives meaningless results.}
 seq_type; optionally patient_id, time_point, pairing_status, protocol).}
 
 \item{genome_build}{"grch37" (uses dNdScv's bundled hg19 reference and
-covariates) or "hg38" (needs \code{refdb}).}
+covariates) or "hg38" (needs \code{refdb}). \code{maf_data} must be in the same build.}
 
-\item{refdb}{Path to a dNdScv RefCDS .rda file. Required for hg38; built
-once with \code{\link[dndscv:buildref]{dndscv::buildref()}}.}
+\item{refdb}{Path to a dNdScv RefCDS .rda file. Required for hg38, e.g.
+\code{RefCDS_human_GRCh38.p12_dNdScv.0.1.0.rda} from
+https://github.com/im3sanger/dndscv_data, or one built with
+\code{\link[dndscv:buildref]{dndscv::buildref()}}. Chromosome names follow the reference ("chr1" or "1").}
+
+\item{cv}{Gene covariates for dNdScv's background model: "hg19" (the default
+with dNdScv's bundled reference), a matrix with genes as row names, or the
+path of an .rda holding one (e.g. \code{covariates_hg19_hg38_epigenome_pcawg.rda}
+from the same repository), or NULL for none. Genes of the reference missing
+from the matrix get the mean of each covariate, with a message.}
 
 \item{ashm_genes}{Genes to flag as aSHM targets (for example the genes of the
 curated aSHM regions in the reference database).}
@@ -58,8 +67,11 @@ name), counts (\code{n_syn}, \code{n_mis}, \code{n_non}, \code{n_spl}, \code{n_i
 these are the positive-selection tests), \code{ashm}, \code{blacklisted}, \code{flag}
 (a caution from the blacklist file for genes kept in the ranking, such as
 retrocopies),
-\code{readthrough} (read-through transcripts such as MEF2BNB-MEF2B, which repeat
-their parent genes' signal; no q values, like blacklisted genes), and, when
+\code{readthrough} (read-through transcripts, which repeat their parent genes'
+signal; no q values, like blacklisted genes: hyphenated names joining two
+genes of the reference, such as MEF2BNB-MEF2B, and clone-named models such
+as AL662899.2 whose coding exons span two genes that don't overlap each
+other), and, when
 the metadata has \code{pairing_status}, \code{n_matched} (the gene's non-silent
 mutations in tumours with a matched normal), \code{frac_unmatched} (share of its
 non-silent mutations from tumours without one) and
@@ -84,7 +96,7 @@ a patient's mutations twice. This chooses between biopsies: within a
 biopsy, \code{get_gambl_metadata()} has already picked the genome or the exome;
 pass its rows as they are;
 \item keeps only mutations of samples in \code{these_samples_metadata};
-\item converts \code{maf_data} to dNdScv's input (no "chr" prefix, one row per
+\item converts \code{maf_data} to dNdScv's input (chromosome names as in the reference, one row per
 mutation).
 }
 
