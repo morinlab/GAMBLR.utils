@@ -1,0 +1,82 @@
+# Genes whose dNdScv results reflect read mis-mapping or germline variants, not somatic selection.
+# Found with find_dndscv_blacklist_candidates() (mostly unmatched-tumour mutations, often one dominant site) in
+# GAMBL DLBCL (2,096 patients, 41% unmatched; evidence: non-silent mutations, unmatched share, top site's share),
+# reviewed, and extended to every member of a family so smaller cohorts can't let another member through.
+# action: exclude = blacklisted (no q values); flag = kept and ranked, but marked for caution.
+gene	family	reason	evidence	action
+PRAMEF1	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF2	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF3	PRAMEF	multi-copy family (read mis-mapping)	131, 98% unmatched, one site 95%	exclude
+PRAMEF4	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF5	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF6	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF7	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF8	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF9	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF10	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF11	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF12	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF13	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF14	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF15	PRAMEF	multi-copy family (read mis-mapping)	17, 94% unmatched, one site 35%	exclude
+PRAMEF16	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF17	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF18	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF19	PRAMEF	multi-copy family (read mis-mapping)	86, 99% unmatched, one site 45%	exclude
+PRAMEF20	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF21	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+PRAMEF22	PRAMEF	multi-copy family (read mis-mapping)	family member	exclude
+KIR2DL1	KIR	multi-copy, highly polymorphic family (germline / mis-mapping)	family member	exclude
+KIR2DL2	KIR	multi-copy, highly polymorphic family (germline / mis-mapping)	family member	exclude
+KIR2DL3	KIR	multi-copy, highly polymorphic family (germline / mis-mapping)	family member	exclude
+KIR2DL4	KIR	multi-copy, highly polymorphic family (germline / mis-mapping)	family member	exclude
+KIR2DL5A	KIR	multi-copy, highly polymorphic family (germline / mis-mapping)	family member	exclude
+KIR2DL5B	KIR	multi-copy, highly polymorphic family (germline / mis-mapping)	family member	exclude
+KIR2DS1	KIR	multi-copy, highly polymorphic family (germline / mis-mapping)	family member	exclude
+KIR2DS2	KIR	multi-copy, highly polymorphic family (germline / mis-mapping)	family member	exclude
+KIR2DS3	KIR	multi-copy, highly polymorphic family (germline / mis-mapping)	family member	exclude
+KIR2DS4	KIR	multi-copy, highly polymorphic family (germline / mis-mapping)	family member	exclude
+KIR2DS5	KIR	multi-copy, highly polymorphic family (germline / mis-mapping)	family member	exclude
+KIR3DL1	KIR	multi-copy, highly polymorphic family (germline / mis-mapping)	family member	exclude
+KIR3DL2	KIR	multi-copy, highly polymorphic family (germline / mis-mapping)	115, 98% unmatched, one site 73%	exclude
+KIR3DL3	KIR	multi-copy, highly polymorphic family (germline / mis-mapping)	254, 99% unmatched, one site 94%	exclude
+KIR3DS1	KIR	multi-copy, highly polymorphic family (germline / mis-mapping)	family member	exclude
+SPATA31A1	SPATA31	multi-copy family (read mis-mapping)	family member	exclude
+SPATA31A2	SPATA31	multi-copy family (read mis-mapping)	family member	exclude
+SPATA31A3	SPATA31	multi-copy family (read mis-mapping)	116, 98% unmatched, one site 51%	exclude
+SPATA31A4	SPATA31	multi-copy family (read mis-mapping)	family member	exclude
+SPATA31A5	SPATA31	multi-copy family (read mis-mapping)	family member	exclude
+SPATA31A6	SPATA31	multi-copy family (read mis-mapping)	family member	exclude
+SPATA31A7	SPATA31	multi-copy family (read mis-mapping)	family member	exclude
+SPATA31D1	SPATA31	multi-copy family (read mis-mapping)	family member	exclude
+SPATA31E1	SPATA31	multi-copy family (read mis-mapping)	family member	exclude
+FRG2	FRG2	multi-copy family (read mis-mapping)	family member	exclude
+FRG2B	FRG2	multi-copy family (read mis-mapping)	family member	exclude
+FRG2C	FRG2	multi-copy family (read mis-mapping)	339 non-silent, 100% unmatched, one site 89%	exclude
+SPANXA1	SPANX	multi-copy family (read mis-mapping)	family member	exclude
+SPANXA2	SPANX	multi-copy family (read mis-mapping)	family member	exclude
+SPANXB1	SPANX	multi-copy family (read mis-mapping)	family member	exclude
+SPANXB2	SPANX	multi-copy family (read mis-mapping)	15, 93% unmatched, one site 27%	exclude
+SPANXC	SPANX	multi-copy family (read mis-mapping)	family member	exclude
+SPANXD	SPANX	multi-copy family (read mis-mapping)	family member	exclude
+SPANXN1	SPANX	multi-copy family (read mis-mapping)	family member	exclude
+SPANXN2	SPANX	multi-copy family (read mis-mapping)	family member	exclude
+SPANXN3	SPANX	multi-copy family (read mis-mapping)	family member	exclude
+SPANXN4	SPANX	multi-copy family (read mis-mapping)	family member	exclude
+SPANXN5	SPANX	multi-copy family (read mis-mapping)	family member	exclude
+PPIAL4A	PPIAL4	multi-copy family (read mis-mapping)	33, 100% unmatched, one site 100%	exclude
+PPIAL4B	PPIAL4	multi-copy family (read mis-mapping)	family member	exclude
+PPIAL4C	PPIAL4	multi-copy family (read mis-mapping)	family member	exclude
+PPIAL4D	PPIAL4	multi-copy family (read mis-mapping)	family member	exclude
+PPIAL4E	PPIAL4	multi-copy family (read mis-mapping)	family member	exclude
+PPIAL4F	PPIAL4	multi-copy family (read mis-mapping)	family member	exclude
+PPIAL4G	PPIAL4	multi-copy family (read mis-mapping)	family member	exclude
+RPTN		repetitive coding sequence; recurrent unmatched-only site	269, 99% unmatched, one site 52%	exclude
+CRLF2		pseudoautosomal (X/Y PAR1); recurrent unmatched-only site	72, 94% unmatched, one site 88%	exclude
+TBC1D29		recurrent unmatched-only site (TBC1D3 paralog region)	22, 77% unmatched, one site 82%	exclude
+RPL10		one recurrent unmatched-only site (R210W, 23 unmatched, 0 matched); RPL processed-pseudogene mis-mapping or germline	50, 77% unmatched, one site 49%	exclude
+MAGEC1		many recurrent unmatched-only sites (germline polymorphisms; repetitive cancer-testis gene)	144, 78% unmatched, top site 12%	exclude
+MEF2BNB-MEF2B		read-through; MEF2B carries the same mutations (243/244) and is tested itself	q ~0, same as MEF2B	exclude
+CSNK2B-LY6G5B-1181		read-through; CSNK2B carries the same mutations and is tested itself	q 0.001, CSNK2B q 0.0009	exclude
+EIF5AL1		retrocopy of EIF5A (parent-gene reads can mis-map); kept, flagged	9 missense, 1 synonymous	flag
+FKBP1C		retrocopy of FKBP1A (parent-gene reads can mis-map); kept, flagged	16 missense, 0 synonymous	flag

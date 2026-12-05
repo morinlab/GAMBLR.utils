@@ -38,6 +38,9 @@
 #'   once with [dndscv::buildref()].
 #' @param ashm_genes Genes to flag as aSHM targets (for example the genes of the
 #'   curated aSHM regions in the reference database).
+#' @param blacklist Exclude the genes of [get_dndscv_blacklist()] (default
+#'   TRUE): their rows are kept but marked `blacklisted`, with no q values, and
+#'   they are left out when the other genes' q values are computed.
 #' @param one_per_patient Keep one tumour per patient (default TRUE).
 #' @param onesided One-sided tests for positive selection (default TRUE).
 #' @param max_muts_per_gene_per_sample,max_coding_muts_per_sample Passed to
@@ -49,7 +52,15 @@
 #'   name), counts (`n_syn`, `n_mis`, `n_non`, `n_spl`, `n_ind`), ω estimates
 #'   (`wmis_cv`, `wnon_cv`, `wspl_cv`, `wind_cv`), q values (`qmis_cv`,
 #'   `qtrunc_cv`, `qallsubs_cv`, `qind_cv` and `qglobal_cv`; with one-sided tests
-#'   these are the positive-selection tests) and `ashm`. Attributes: `samples`
+#'   these are the positive-selection tests), `ashm`, `blacklisted`, `flag`
+#'   (a caution from the blacklist file for genes kept in the ranking, such as
+#'   retrocopies),
+#'   `readthrough` (read-through transcripts such as MEF2BNB-MEF2B, which repeat
+#'   their parent genes' signal; no q values, like blacklisted genes), and, when
+#'   the metadata has `pairing_status`, `frac_unmatched` (share of the gene's
+#'   non-silent mutations from tumours without a matched normal) and
+#'   `top_site_frac` (share of them at its most recurrent site), which
+#'   [find_dndscv_blacklist_candidates()] uses. Attributes: `samples`
 #'   (the samples analysed), `globaldnds`, `excluded_samples` (dNdScv's
 #'   hypermutators) and `settings`.
 #'
@@ -71,6 +82,7 @@ run_dndscv = function(maf_data,
                       genome_build = "grch37",
                       refdb = NULL,
                       ashm_genes = NULL,
+                      blacklist = TRUE,
                       one_per_patient = TRUE,
                       onesided = TRUE,
                       max_muts_per_gene_per_sample = 3,
@@ -100,31 +112,141 @@ run_dndscv = function(maf_data,
   d = dndscv::dndscv(muts, refdb = refdb, cv = cv, onesided = onesided, outmats = FALSE,
                      max_muts_per_gene_per_sample = max_muts_per_gene_per_sample,
                      max_coding_muts_per_sample = max_coding_muts_per_sample, ...)
-  sel = as.data.frame(d$sel_cv)
-  if(isTRUE(onesided)){
-    # dNdScv names its positive-selection tests differently when onesided = TRUE
-    sel$qallsubs_cv = sel$qsubpos_cv
-    sel$qind_cv = sel$qindpos_cv
-    sel$qglobal_cv = sel$qglobalpos_cv
-  }
-  keep = c("gene_name", "n_syn", "n_mis", "n_non", "n_spl", "n_ind",
-           "wmis_cv", "wnon_cv", "wspl_cv", "wind_cv",
-           "qmis_cv", "qtrunc_cv", "qallsubs_cv", "qind_cv", "qglobal_cv")
-  sel = sel[, intersect(keep, colnames(sel))]
-  sel$gene = sub("\\.(p16INK4a|p14arf)$", "", sel$gene_name)
-  sel$ashm = sel$gene %in% ashm_genes
+  sel = .dndscv_tidy(d, meta, ashm_genes, blacklist, onesided)
   sel = sel[, c("gene", setdiff(colnames(sel), "gene"))]
   rownames(sel) = NULL
   attr(sel, "samples") = meta
   attr(sel, "globaldnds") = d$globaldnds
   attr(sel, "excluded_samples") = d$exclsamples
   attr(sel, "settings") = list(genome_build = genome_build, refdb = refdb, onesided = onesided,
-                               one_per_patient = one_per_patient,
+                               blacklist = blacklist, one_per_patient = one_per_patient,
                                max_muts_per_gene_per_sample = max_muts_per_gene_per_sample,
                                max_coding_muts_per_sample = max_coding_muts_per_sample,
                                n_samples = nrow(meta), n_mutations = nrow(muts),
                                dndscv_version = as.character(utils::packageVersion("dndscv")))
   sel
+}
+
+# dNdScv's sel_cv -> output columns (renamed one-sided tests, blacklist, q values, site summary)
+.dndscv_tidy = function(d, meta, ashm_genes = NULL, blacklist = TRUE, onesided = TRUE){
+  sel = as.data.frame(d$sel_cv)
+  if(isTRUE(onesided)){
+    # dNdScv names its positive-selection tests differently when onesided = TRUE
+    sel$pallsubs_cv = sel$psubpos_cv
+    sel$pind_cv = sel$pindpos_cv
+    sel$pglobal_cv = sel$pglobalpos_cv
+  }
+  pcols = c("pmis_cv", "ptrunc_cv", "pallsubs_cv", "pind_cv", "pglobal_cv")
+  keep = c("gene_name", "n_syn", "n_mis", "n_non", "n_spl", "n_ind",
+           "wmis_cv", "wnon_cv", "wspl_cv", "wind_cv", pcols)
+  sel = sel[, intersect(keep, colnames(sel))]
+  sel$gene = sub("\\.(p16INK4a|p14arf)$", "", sel$gene_name)
+  sel$ashm = sel$gene %in% ashm_genes
+  bl = get_dndscv_blacklist()
+  sel$blacklisted = isTRUE(blacklist) & sel$gene %in% bl$gene[bl$action == "exclude"]
+  fl = bl[bl$action == "flag", , drop = FALSE]
+  sel$flag = fl$reason[match(sel$gene, fl$gene)]
+  sel$readthrough = .dndscv_readthrough(sel$gene_name)
+  # Benjamini-Hochberg q values among the genes that aren't blacklisted or read-throughs
+  ok = !sel$blacklisted & !sel$readthrough
+  for(p in intersect(pcols, colnames(sel))){
+    q = rep(NA_real_, nrow(sel))
+    q[ok] = stats::p.adjust(sel[[p]][ok], method = "BH")
+    sel[[sub("^p", "q", p)]] = q
+  }
+  sel = sel[, setdiff(colnames(sel), pcols)]
+  if("pairing_status" %in% colnames(meta)){
+    sel = .dndscv_site_summary(sel, d$annotmuts, meta)
+  }
+  sel
+}
+
+# read-through transcripts: names joining two or more genes of the reference (MEF2BNB-MEF2B), not HLA-A etc.
+.dndscv_readthrough = function(gene_names){
+  parts = strsplit(gene_names, "-", fixed = TRUE)
+  vapply(parts, function(p) length(p) > 1 && sum(p %in% gene_names) >= 2, logical(1))
+}
+
+# per gene: share of non-silent mutations from unmatched tumours, and share at the most recurrent site
+.dndscv_site_summary = function(sel, annotmuts, meta){
+  am = annotmuts[annotmuts$impact != "Synonymous", , drop = FALSE]
+  unmatched = meta$sample_id[!meta$pairing_status %in% "matched"]
+  am$unm = am$sampleID %in% unmatched
+  am$site = paste(am$chr, am$pos, am$mut)
+  by_gene = split(am, am$gene)
+  s = data.frame(gene_name = names(by_gene),
+                 frac_unmatched = vapply(by_gene, function(x) mean(x$unm), numeric(1)),
+                 top_site_frac = vapply(by_gene, function(x) max(table(x$site)) / nrow(x), numeric(1)))
+  i = match(sel$gene_name, s$gene_name)
+  sel$frac_unmatched = s$frac_unmatched[i]
+  sel$top_site_frac = s$top_site_frac[i]
+  sel
+}
+
+#' @title The curated dNdScv gene blacklist
+#'
+#' @description Genes whose dNdScv results reflect read mis-mapping or germline
+#' variants rather than somatic selection: members of multi-copy families
+#' (PRAMEF, KIR, SPATA31, FRG2, SPANX, PPIAL4), a few single genes (RPTN,
+#' CRLF2, TBC1D29, RPL10, MAGEC1) and two read-throughs that were significant
+#' only as copies of their parent genes (all read-throughs are also excluded by
+#' rule; see [run_dndscv()]). Found with
+#' [find_dndscv_blacklist_candidates()], reviewed, and extended to whole
+#' families, so a smaller cohort can't let another member through. See
+#' `inst/extdata/dndscv_blacklist.tsv` (columns `gene`, `family`, `reason`,
+#' `evidence`, `action`). [run_dndscv()] applies it by default.
+#'
+#' Rows with `action` "flag" (retrocopies such as EIF5AL1 and FKBP1C) are not
+#' excluded: [run_dndscv()] keeps them in the ranking and reports their reason
+#' in its `flag` column.
+#'
+#' @return A data frame of blacklisted (`action` "exclude") and flagged genes.
+#' @export
+#'
+#' @examples
+#' head(get_dndscv_blacklist())
+get_dndscv_blacklist = function(){
+  f = system.file("extdata", "dndscv_blacklist.tsv", package = "GAMBLR.utils")
+  utils::read.delim(f, comment.char = "#")
+}
+
+#' @title Candidate additions to the dNdScv blacklist
+#'
+#' @description Genes significant in a [run_dndscv()] result whose non-silent
+#' mutations come mostly from tumours without a matched normal, the signature
+#' of germline variants or mis-mapped reads. Review each candidate (and its
+#' gene family) before adding it to `inst/extdata/dndscv_blacklist.tsv`. Run
+#' it on large cohorts: in small ones the signal is too weak, which is why the
+#' blacklist is a curated list and not this rule.
+#'
+#' @param dndscv_result A [run_dndscv()] result from metadata with
+#'   `pairing_status`.
+#' @param min_frac_unmatched Smallest share of non-silent mutations from
+#'   unmatched tumours. Default 0.75.
+#' @param max_q Largest `qglobal_cv`. Default 0.1.
+#'
+#' @return The candidate rows, most unmatched first, with the cohort's own
+#'   unmatched share in attribute `cohort_frac_unmatched` for comparison.
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' sel = run_dndscv(maf, meta)
+#' find_dndscv_blacklist_candidates(sel)
+#' }
+find_dndscv_blacklist_candidates = function(dndscv_result, min_frac_unmatched = 0.75, max_q = 0.1){
+  if(!"frac_unmatched" %in% colnames(dndscv_result)){
+    stop("dndscv_result has no frac_unmatched: run run_dndscv() with metadata that has pairing_status")
+  }
+  r = dndscv_result[!is.na(dndscv_result$qglobal_cv) & dndscv_result$qglobal_cv <= max_q &
+                      !is.na(dndscv_result$frac_unmatched) & dndscv_result$frac_unmatched >= min_frac_unmatched, ,
+                    drop = FALSE]
+  r = r[order(-r$frac_unmatched), , drop = FALSE]
+  meta = attr(dndscv_result, "samples")
+  attr(r, "cohort_frac_unmatched") = if(!is.null(meta) && "pairing_status" %in% colnames(meta))
+    mean(!meta$pairing_status %in% "matched") else NA_real_
+  rownames(r) = NULL
+  r
 }
 
 # genome and exome samples only, one tumour per patient

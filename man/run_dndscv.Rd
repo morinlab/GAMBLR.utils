@@ -10,6 +10,7 @@ run_dndscv(
   genome_build = "grch37",
   refdb = NULL,
   ashm_genes = NULL,
+  blacklist = TRUE,
   one_per_patient = TRUE,
   onesided = TRUE,
   max_muts_per_gene_per_sample = 3,
@@ -35,6 +36,10 @@ once with \code{\link[dndscv:buildref]{dndscv::buildref()}}.}
 \item{ashm_genes}{Genes to flag as aSHM targets (for example the genes of the
 curated aSHM regions in the reference database).}
 
+\item{blacklist}{Exclude the genes of \code{\link[=get_dndscv_blacklist]{get_dndscv_blacklist()}} (default
+TRUE): their rows are kept but marked \code{blacklisted}, with no q values, and
+they are left out when the other genes' q values are computed.}
+
 \item{one_per_patient}{Keep one tumour per patient (default TRUE).}
 
 \item{onesided}{One-sided tests for positive selection (default TRUE).}
@@ -50,7 +55,15 @@ A data frame with one row per gene of the reference: \code{gene}
 name), counts (\code{n_syn}, \code{n_mis}, \code{n_non}, \code{n_spl}, \code{n_ind}), ω estimates
 (\code{wmis_cv}, \code{wnon_cv}, \code{wspl_cv}, \code{wind_cv}), q values (\code{qmis_cv},
 \code{qtrunc_cv}, \code{qallsubs_cv}, \code{qind_cv} and \code{qglobal_cv}; with one-sided tests
-these are the positive-selection tests) and \code{ashm}. Attributes: \code{samples}
+these are the positive-selection tests), \code{ashm}, \code{blacklisted}, \code{flag}
+(a caution from the blacklist file for genes kept in the ranking, such as
+retrocopies),
+\code{readthrough} (read-through transcripts such as MEF2BNB-MEF2B, which repeat
+their parent genes' signal; no q values, like blacklisted genes), and, when
+the metadata has \code{pairing_status}, \code{frac_unmatched} (share of the gene's
+non-silent mutations from tumours without a matched normal) and
+\code{top_site_frac} (share of them at its most recurrent site), which
+\code{\link[=find_dndscv_blacklist_candidates]{find_dndscv_blacklist_candidates()}} uses. Attributes: \code{samples}
 (the samples analysed), \code{globaldnds}, \code{excluded_samples} (dNdScv's
 hypermutators) and \code{settings}.
 }

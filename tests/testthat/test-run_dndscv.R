@@ -23,3 +23,40 @@ test_that(".dndscv_input converts maf_data and restricts to the samples", {
   expect_equal(m$chr, c("1", "2"))
   expect_named(m, c("sampleID", "chr", "pos", "ref", "mut"))
 })
+
+test_that("the dNdScv blacklist lists whole families and flags retrocopies", {
+  bl = get_dndscv_blacklist()
+  expect_true(all(c("gene", "family", "reason", "evidence", "action") %in% colnames(bl)))
+  expect_true(all(bl$action %in% c("exclude", "flag")))
+  expect_false(anyDuplicated(bl$gene) > 0)
+  expect_true(all(paste0("PRAMEF", 1:22) %in% bl$gene[bl$action == "exclude"]))
+  expect_setequal(bl$gene[bl$action == "flag"], c("EIF5AL1", "FKBP1C"))
+})
+
+test_that(".dndscv_readthrough finds read-throughs but not HLA-A-style names", {
+  g = c("MEF2BNB-MEF2B", "MEF2BNB", "MEF2B", "HLA-A", "CSNK2B-LY6G5B-1181", "CSNK2B", "LY6G5B")
+  expect_equal(GAMBLR.utils:::.dndscv_readthrough(g), c(TRUE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE))
+})
+
+test_that(".dndscv_tidy leaves blacklisted genes out of the q values", {
+  genes = c("PRAMEF3", "FKBP1C", "MEF2BNB-MEF2B", "MEF2BNB", "MEF2B", "TP53")
+  p = c(1e-6, 1e-4, 1e-5, 0.5, 1e-3, 1e-8)
+  sel_cv = data.frame(gene_name = genes, n_syn = 0, n_mis = 1, n_non = 0, n_spl = 0, n_ind = 0,
+                      wmis_cv = 1, wnon_cv = 1, wspl_cv = 1, wind_cv = 1,
+                      pmis_cv = p, ptrunc_cv = p, psubpos_cv = p, pindpos_cv = p, pglobalpos_cv = p)
+  annotmuts = data.frame(sampleID = c("m1", "u1", "u2"), chr = "1", pos = c(1, 2, 2), mut = "A",
+                         gene = "PRAMEF3", impact = "Missense")
+  meta = data.frame(sample_id = c("m1", "u1", "u2"), pairing_status = c("matched", "unmatched", "unmatched"))
+  out = GAMBLR.utils:::.dndscv_tidy(list(sel_cv = sel_cv, annotmuts = annotmuts), meta)
+  expect_equal(out$blacklisted, c(TRUE, FALSE, TRUE, FALSE, FALSE, FALSE))
+  expect_equal(out$readthrough, c(FALSE, FALSE, TRUE, FALSE, FALSE, FALSE))
+  expect_true(all(is.na(out$qglobal_cv[c(1, 3)])))
+  ok = c(2, 4, 5, 6)
+  expect_equal(out$qglobal_cv[ok], p.adjust(p[ok], "BH"))
+  expect_false(is.na(out$flag[2]))
+  expect_equal(out$frac_unmatched[1], 2/3)
+  expect_equal(out$top_site_frac[1], 2/3)
+  out2 = GAMBLR.utils:::.dndscv_tidy(list(sel_cv = sel_cv, annotmuts = annotmuts), meta, blacklist = FALSE)
+  expect_false(out2$blacklisted[1])
+  expect_false(is.na(out2$qglobal_cv[1]))
+})
