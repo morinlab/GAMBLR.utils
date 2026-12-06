@@ -118,10 +118,15 @@ get_gene_tss = function(genes = NULL, genome_build = "grch37", window = NULL,
     todo = setdiff(genes, found)
     if(length(todo) > 0){
       org = org.Hs.eg.db::org.Hs.eg.db
-      eg = suppressMessages(AnnotationDbi::mapIds(org, todo, "ENTREZID", "SYMBOL", multiVals = "first"))
+      # mapIds() stops when none of the keys are valid (e.g. only retired symbols such as HIST1H1B in hg38), rather
+      # than returning NA for them
+      map_ids = function(keys, keytype){
+        tryCatch(suppressMessages(AnnotationDbi::mapIds(org, keys, "ENTREZID", keytype, multiVals = "first")),
+                 error = function(e) stats::setNames(rep(NA_character_, length(keys)), keys))
+      }
+      eg = map_ids(todo, "SYMBOL")
       if(any(is.na(eg))){
-        eg[is.na(eg)] = suppressMessages(AnnotationDbi::mapIds(org, todo[is.na(eg)], "ENTREZID",
-                                                               "ALIAS", multiVals = "first"))
+        eg[is.na(eg)] = map_ids(todo[is.na(eg)], "ALIAS")
       }
       by_entrez = tab$gene[match(eg, tab$entrez)]
       for(i in seq_along(todo)){
