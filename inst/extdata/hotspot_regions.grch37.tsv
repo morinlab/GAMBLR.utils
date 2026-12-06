@@ -178,6 +178,9 @@ NFKBIE	NFKBIE_trunc	truncation	trunc,splicesite,spliceregion,startloss	6	1	30000
 NFKBIZ	NFKBIZ_UTR	region	utr_3	3	101578214	101578365	+	GOF	TRUE				grouping		
 NOTCH1	NOTCH1_PEST	region	trunc,splicesite,spliceregion	9	1	139396897	-	GOF	TRUE		NOTCH1 PEST domain mutations act as gain-of-function alterations by disrupting FBXW7-mediated degradation of the NOTCH1 intracellular domain, resulting in prolonged nuclear signalling and sustained transcriptional activation	1737-2555	grouping		
 NOTCH2	NOTCH2_PEST	region	trunc	1	1	120459150	-	GOF	TRUE			2065-2471	grouping		
+NRAS	NRAS_G12	hotspot	missense	1	115258747	115258748	-	GOF	TRUE		NRAS codon 12, 13 and 61 mutations are activating; in mouse models codon 61 mutants are the most oncogenic, explaining their selection in melanoma	12	hotspot		25252692
+NRAS	NRAS_G13	hotspot	missense	1	115258744	115258745	-	GOF	TRUE		NRAS codon 12, 13 and 61 mutations are activating; in mouse models codon 61 mutants are the most oncogenic, explaining their selection in melanoma	13	hotspot		25252692
+NRAS	NRAS_Q61	hotspot	missense	1	115256528	115256530	-	GOF	TRUE		NRAS codon 12, 13 and 61 mutations are activating; in mouse models codon 61 mutants are the most oncogenic, explaining their selection in melanoma	61	hotspot		25252692
 POU2AF1	POU2AF1_trunc	truncation	trunc,splicesite,spliceregion,startloss,stoploss	11	1	300000000	-	LOF	TRUE			1-256	grouping		
 POU2F2	POU2F2_Q238	hotspot	missense,inframe	19	42600031	42600031	-		TRUE			238	hotspot		
 POU2F2	POU2F2_T239	hotspot	missense,inframe	19	42600030	42600030	-	NEO	TRUE	24435047		239	hotspot	24435047	
