@@ -55,6 +55,16 @@
 #' (e.g. HGBL-NOS) use each gene's default rule: mutations only, for genes up to
 #' \code{max_tier} in some entity.
 #'
+#' ## Uncounted genes
+#' With \code{uncounted = TRUE}, genes that aren't counted in a sample's entity
+#' are scored too, for display: each sample and requested gene without a rule
+#' in the entity gets a row with \code{counted} FALSE, using the gene's default
+#' rule (mutations only; from the \code{max_tier} rules, else the gene's tier 2
+#' rules, else any non-silent mutation in \code{hits = "all"} and nothing in
+#' \code{hits = "conservative"}). Genes with no rule at all are included.
+#' \code{\link{summarize_hit_rules}} leaves these rows out of its tests and
+#' of the any-gene totals.
+#'
 #' ## Data not assessed
 #' A rule's copy number terms can only be hit in samples with segments in
 #' \code{seg_data} (or \code{cn_available} TRUE in the metadata, if it has that
@@ -106,6 +116,8 @@
 #'   (\code{gene_rule = "fraction"}, \code{event_extent = "run"}).
 #' @param genome_build Genome build of the MAF, segments and SVs. Default: the
 #'   MAF's \code{genome_build} attribute, else "grch37".
+#' @param uncounted Also score genes that aren't counted in a sample's entity
+#'   (see Uncounted genes). Default FALSE.
 #'
 #' @return A list:
 #' \describe{
@@ -113,11 +125,14 @@
 #'     sample's entity: \code{sample_id}, \code{entity}, \code{gene},
 #'     \code{rule} (empty when nothing qualifies: conservative counting of a
 #'     gene of unknown role), \code{role}, \code{hit} (TRUE/FALSE), \code{hit_by} (the
-#'     terms hit, ";"-separated) and \code{complete} (every data type the rule
-#'     uses was assessed).}
+#'     terms hit, ";"-separated), \code{complete} (every data type the rule
+#'     uses was assessed) and \code{counted} (FALSE for the rows added by
+#'     \code{uncounted = TRUE}).}
 #'   \item{\code{matrix}}{samples by genes, 1 for a hit and 0 otherwise (NA for
-#'     genes with no rule in the sample's entity).}
-#'   \item{\code{rules}}{the rule used for each gene and entity.}
+#'     genes not counted in the sample's entity, also with
+#'     \code{uncounted = TRUE}).}
+#'   \item{\code{rules}}{the rule used for each gene and entity, with
+#'     \code{counted}.}
 #' }
 #'
 #' @import dplyr
@@ -147,7 +162,8 @@ apply_hit_rules = function(maf_data,
                            sv_from_metadata = c(BCL2 = "bcl2_ba", BCL6 = "bcl6_ba", MYC = "myc_ba"),
                            sv_positive_values = "POS",
                            cnv_args = list(),
-                           genome_build = NULL){
+                           genome_build = NULL,
+                           uncounted = FALSE){
   hits = match.arg(hits, c("all", "conservative"))
   hotspots = match.arg(hotspots, c("curated", "all"))
   if(!max_tier %in% 1:2) stop("max_tier must be 1 or 2")
@@ -172,22 +188,22 @@ apply_hit_rules = function(maf_data,
     }
     hit_rules = DBI::dbGetQuery(con, "SELECT * FROM hit_rules")
   }
-  rules = as.data.frame(hit_rules)
-  rules = rules[rules$max_tier == max_tier, , drop = FALSE]
+  all_rules = as.data.frame(hit_rules)
+  rule_col = if(hits == "all") "rule_all" else if(inferred_roles) "rule_conservative_inferred" else "rule_conservative"
+  all_rules$rule = all_rules[[rule_col]]
+  all_rules$rule[is.na(all_rules$rule)] = ""
+  if(hits == "conservative" && inferred_roles){
+    use_inferred = all_rules$role == "unknown" & !is.na(all_rules$role_inferred)
+    all_rules$role[use_inferred] = paste0(all_rules$role_inferred[use_inferred], " (inferred)")
+  }
+  rules = all_rules[all_rules$max_tier == max_tier, , drop = FALSE]
   if(!is.null(genes)){
     unknown = setdiff(genes, rules$gene)
     if(length(unknown)){
       message("No hit rule (not curated up to tier ", max_tier, ", nor a curated CN or SV driver): ",
-              paste(unknown, collapse = ", "))
+              paste(unknown, collapse = ", "), if(uncounted) " (scored as uncounted)")
     }
     rules = rules[rules$gene %in% genes, , drop = FALSE]
-  }
-  rule_col = if(hits == "all") "rule_all" else if(inferred_roles) "rule_conservative_inferred" else "rule_conservative"
-  rules$rule = rules[[rule_col]]
-  rules$rule[is.na(rules$rule)] = ""
-  if(hits == "conservative" && inferred_roles){
-    use_inferred = rules$role == "unknown" & !is.na(rules$role_inferred)
-    rules$role[use_inferred] = paste0(rules$role_inferred[use_inferred], " (inferred)")
   }
   # entities with a curated gene list (rows with a tier); others use the default ("*") rows
   listed = unique(rules$entity[!is.na(rules$tier)])
@@ -205,6 +221,27 @@ apply_hit_rules = function(maf_data,
                 by.x = ".rule_entity", by.y = "entity")
     def = def[!paste(def$sample_id, def$gene) %in% paste(status$sample_id, status$gene), , drop = FALSE]
     status = rbind(status, def)
+  }
+  status$counted = rep(TRUE, nrow(status))
+  if(uncounted){
+    want = if(is.null(genes)) unique(rules$gene) else unique(genes)
+    # each gene's default (entity "*") rule, mutation terms only: from max_tier, else tier 2, else a fallback
+    defaults = all_rules[all_rules$entity == "*" & all_rules$gene %in% want, , drop = FALSE]
+    defaults = defaults[order(defaults$gene, defaults$max_tier != max_tier), , drop = FALSE]
+    defaults = defaults[!duplicated(defaults$gene), c("gene", "rule", "role"), drop = FALSE]
+    missing_genes = setdiff(want, defaults$gene)
+    if(length(missing_genes)){
+      defaults = rbind(defaults, data.frame(gene = missing_genes, rule = if(hits == "all") "MUT" else "",
+                                            role = "unknown", stringsAsFactors = FALSE))
+    }
+    defaults$rule = vapply(strsplit(defaults$rule, " ", fixed = TRUE),
+                           function(t) paste(t[startsWith(t, "MUT")], collapse = " "), "")
+    grid = merge(meta[, c("sample_id", ".entity", ".rule_entity")], defaults, by = NULL)
+    grid = grid[!paste(grid$sample_id, grid$gene) %in% paste(status$sample_id, status$gene), , drop = FALSE]
+    if(nrow(grid)){
+      grid$counted = FALSE
+      status = rbind(status, grid[, colnames(status)])
+    }
   }
   # rows with an empty rule are kept: the gene is counted in the entity but nothing qualifies (conservative counting
   # of a gene whose role is unknown), which is reported as never hit rather than left out
@@ -329,16 +366,17 @@ apply_hit_rules = function(maf_data,
 
   out = data.frame(sample_id = status$sample_id, entity = status$.entity, gene = status$gene,
                    rule = status$rule, role = status$role, hit = nzchar(hit_by), hit_by = hit_by,
-                   complete = complete, stringsAsFactors = FALSE)
+                   complete = complete, counted = status$counted, stringsAsFactors = FALSE)
   out = out[order(match(out$sample_id, meta$sample_id), out$gene), , drop = FALSE]
   rownames(out) = NULL
 
   gene_order = if(is.null(genes)) sort(unique(out$gene)) else intersect(genes, unique(out$gene))
   mat = matrix(NA_integer_, nrow = nrow(meta), ncol = length(gene_order),
                dimnames = list(meta$sample_id, gene_order))
-  mat[cbind(match(out$sample_id, meta$sample_id), match(out$gene, gene_order))] = as.integer(out$hit)
+  cnt = out[out$counted, , drop = FALSE]
+  mat[cbind(match(cnt$sample_id, meta$sample_id), match(cnt$gene, gene_order))] = as.integer(cnt$hit)
 
-  used = unique(status[, c(".rule_entity", "gene", "rule", "role")])
+  used = unique(status[, c(".rule_entity", "gene", "rule", "role", "counted")])
   colnames(used)[1] = "entity"
   rownames(used) = NULL
   list(status = out, matrix = mat, rules = used[order(used$gene, used$entity), , drop = FALSE])

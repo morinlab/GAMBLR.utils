@@ -22,7 +22,7 @@ A list:
 \code{gene}, \code{role}, \code{rule}, \code{n_samples}, \code{n_hit},
 \code{frequency}, \code{ci_lower}, \code{ci_upper} (exact binomial 95\\%),
 \code{odds_ratio}, \code{p_value}, \code{q_value} (this entity against
-the others pooled; NA when not tested).}
+the others pooled; NA when not tested), \code{counted}.}
 \item{\code{any}}{one row per entity: \code{n_samples}, \code{n_hit}
 (samples with a hit in any of the genes), \code{frequency},
 \code{ci_lower}, \code{ci_upper}.}
@@ -40,6 +40,11 @@ Each gene is compared only across the entities where it has a rule
 Tests are Fisher's exact test of the entity against the others pooled, with
 Benjamini-Hochberg q-values across the entities of each gene; entities with
 fewer than \code{min_samples} samples are reported but not tested.
+
+Rows scored with \code{apply_hit_rules(uncounted = TRUE)} (gene not counted
+in the entity) get frequencies and intervals, with \code{counted} FALSE, but
+no test, and don't take part in the other entities' tests or in the
+any-gene totals.
 
 Denominators are every sample of the entity given to
 \code{apply_hit_rules}, since every sample has mutation data. With

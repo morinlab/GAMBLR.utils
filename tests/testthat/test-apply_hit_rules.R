@@ -92,3 +92,33 @@ test_that("mutations annotated under a gene's other name count for it", {
   r = apply_hit_rules(maf, toy_meta, hit_rules = rules, genome_build = "grch37")$status
   expect_true(r$hit[r$sample_id == "s4" & r$gene == "NSD2"])
 })
+
+test_that("uncounted = TRUE scores genes not counted in the entity, kept out of totals and tests", {
+  maf = rbind(toy_maf, transform(toy_maf[3, ], Tumor_Sample_Barcode = "s3"),               # BL CREBBP nonsense
+              transform(toy_maf[1, ], Hugo_Symbol = "NOVEL", Chromosome = "2"))             # gene with no rule
+  r = apply_hit_rules(maf, toy_meta, genes = c("CREBBP", "MYC", "NOVEL"), hit_rules = toy_rules,
+                      genome_build = "grch37", uncounted = TRUE)
+  st = r$status
+  bl = st[st$sample_id == "s3" & st$gene == "CREBBP", ]
+  expect_true(bl$hit && !bl$counted)               # BL's list lacks CREBBP: scored with the default rule
+  expect_true(all(st$counted[st$sample_id == "s1" & st$gene == "CREBBP"]))
+  fl_myc = st[st$sample_id == "s1" & st$gene == "MYC", ]
+  expect_false(fl_myc$counted)
+  expect_equal(fl_myc$rule, "MUT")                 # default rule, mutation terms only
+  nov = st[st$sample_id == "s1" & st$gene == "NOVEL", ]
+  expect_true(nov$hit && !nov$counted)             # no rule anywhere: any non-silent mutation
+  expect_true(is.na(r$matrix["s3", "CREBBP"]))     # matrix stays counted-only
+  expect_equal(nrow(st), 4L * 3L)                  # every sample x gene
+  cons = apply_hit_rules(maf, toy_meta, genes = "NOVEL", hit_rules = toy_rules, hits = "conservative",
+                         genome_build = "grch37", uncounted = TRUE)$status
+  expect_false(any(cons$hit))                      # conservative: unknown role, nothing qualifies
+
+  s = summarize_hit_rules(r)
+  cr = s$genes[s$genes$gene == "CREBBP", ]
+  expect_false(cr$counted[cr$entity == "BL"])
+  expect_true(is.na(cr$p_value[cr$entity == "BL"]))
+  expect_equal(cr$n_hit[cr$entity == "BL"], 1L)
+  expect_equal(s$any$n_hit[s$any$entity == "BL"], 1L)   # s3's MYC FISH counts; its CREBBP hit doesn't add
+  only_uncounted = summarize_hit_rules(st[st$gene == "NOVEL", ])
+  expect_equal(sum(only_uncounted$any$n_hit), 0L)
+})

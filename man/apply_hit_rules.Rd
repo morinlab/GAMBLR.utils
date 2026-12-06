@@ -20,7 +20,8 @@ apply_hit_rules(
   sv_from_metadata = c(BCL2 = "bcl2_ba", BCL6 = "bcl6_ba", MYC = "myc_ba"),
   sv_positive_values = "POS",
   cnv_args = list(),
-  genome_build = NULL
+  genome_build = NULL,
+  uncounted = FALSE
 )
 }
 \arguments{
@@ -77,18 +78,25 @@ Default "POS".}
 
 \item{genome_build}{Genome build of the MAF, segments and SVs. Default: the
 MAF's \code{genome_build} attribute, else "grch37".}
+
+\item{uncounted}{Also score genes that aren't counted in a sample's entity
+(see Uncounted genes). Default FALSE.}
 }
 \value{
 A list:
 \describe{
 \item{\code{status}}{one row per sample and gene with a rule in the
 sample's entity: \code{sample_id}, \code{entity}, \code{gene},
-\code{rule}, \code{role}, \code{hit} (TRUE/FALSE), \code{hit_by} (the
-terms hit, ";"-separated) and \code{complete} (every data type the rule
-uses was assessed).}
+\code{rule} (empty when nothing qualifies: conservative counting of a
+gene of unknown role), \code{role}, \code{hit} (TRUE/FALSE), \code{hit_by} (the
+terms hit, ";"-separated), \code{complete} (every data type the rule
+uses was assessed) and \code{counted} (FALSE for the rows added by
+\code{uncounted = TRUE}).}
 \item{\code{matrix}}{samples by genes, 1 for a hit and 0 otherwise (NA for
-genes with no rule in the sample's entity).}
-\item{\code{rules}}{the rule used for each gene and entity.}
+genes not counted in the sample's entity, also with
+\code{uncounted = TRUE}).}
+\item{\code{rules}}{the rule used for each gene and entity, with
+\code{counted}.}
 }
 }
 \description{
@@ -149,6 +157,18 @@ to \code{max_tier}), or curated as its copy number or rearrangement drivers,
 are counted; the others are never hit there. Samples of any other entity
 (e.g. HGBL-NOS) use each gene's default rule: mutations only, for genes up to
 \code{max_tier} in some entity.
+}
+
+\subsection{Uncounted genes}{
+
+With \code{uncounted = TRUE}, genes that aren't counted in a sample's entity
+are scored too, for display: each sample and requested gene without a rule
+in the entity gets a row with \code{counted} FALSE, using the gene's default
+rule (mutations only; from the \code{max_tier} rules, else the gene's tier 2
+rules, else any non-silent mutation in \code{hits = "all"} and nothing in
+\code{hits = "conservative"}). Genes with no rule at all are included.
+\code{\link{summarize_hit_rules}} leaves these rows out of its tests and
+of the any-gene totals.
 }
 
 \subsection{Data not assessed}{
