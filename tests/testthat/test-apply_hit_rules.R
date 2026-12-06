@@ -122,3 +122,23 @@ test_that("uncounted = TRUE scores genes not counted in the entity, kept out of 
   only_uncounted = summarize_hit_rules(st[st$gene == "NOVEL", ])
   expect_equal(sum(only_uncounted$any$n_hit), 0L)
 })
+
+test_that("lists = 'ignore' counts every requested gene in every entity", {
+  maf = rbind(toy_maf, transform(toy_maf[3, ], Tumor_Sample_Barcode = "s3"))
+  r = apply_hit_rules(maf, toy_meta, genes = c("CREBBP", "MYC"), hit_rules = toy_rules, genome_build = "grch37",
+                      lists = "ignore")
+  expect_true(all(r$status$counted))
+  expect_equal(nrow(r$status), 4L * 2L)
+  expect_equal(r$matrix["s3", "CREBBP"], 1L)            # BL's list lacks CREBBP, counted anyway
+  expect_message(apply_hit_rules(maf, toy_meta, genes = "MYC", hit_rules = toy_rules, genome_build = "grch37",
+                                 lists = "ignore"), "MYC")   # MYC's SV term applies only in BL
+  s = summarize_hit_rules(r)
+  expect_true(all(s$genes$counted))
+  expect_equal(s$any$n_hit[s$any$entity == "BL"], 1L)
+})
+
+test_that("an entity whose list has none of the requested genes still has a list", {
+  r = apply_hit_rules(toy_maf, toy_meta, genes = "MYC", hit_rules = toy_rules, genome_build = "grch37")$status
+  expect_false(any(r$entity == "FL"))           # FL's list lacks MYC: not counted (no default fallback)
+  expect_true(any(r$entity == "HGBL-NOS"))      # no list: default rule
+})

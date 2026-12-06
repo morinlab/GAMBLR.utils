@@ -65,6 +65,14 @@
 #' \code{\link{summarize_hit_rules}} leaves these rows out of its tests and
 #' of the any-gene totals.
 #'
+#' ## Ignoring the gene lists
+#' With \code{lists = "ignore"}, every requested gene counts in every entity:
+#' the gene lists only decide which genes have rules. Genes on an entity's
+#' list keep the entity's rule; the others use the gene's default rule, as
+#' with \code{uncounted = TRUE}, and are counted. Default rules have mutation
+#' terms only, so a gene with copy number or rearrangement terms in some
+#' entity is counted differently across entities (a message names these).
+#'
 #' ## Data not assessed
 #' A rule's copy number terms can only be hit in samples with segments in
 #' \code{seg_data} (or \code{cn_available} TRUE in the metadata, if it has that
@@ -118,6 +126,9 @@
 #'   MAF's \code{genome_build} attribute, else "grch37".
 #' @param uncounted Also score genes that aren't counted in a sample's entity
 #'   (see Uncounted genes). Default FALSE.
+#' @param lists "entity" (default): a gene counts only in the entities whose
+#'   curated list (or driver tables) includes it. "ignore": every requested gene
+#'   counts in every entity (see Ignoring the gene lists).
 #'
 #' @return A list:
 #' \describe{
@@ -163,8 +174,11 @@ apply_hit_rules = function(maf_data,
                            sv_positive_values = "POS",
                            cnv_args = list(),
                            genome_build = NULL,
-                           uncounted = FALSE){
+                           uncounted = FALSE,
+                           lists = "entity"){
   hits = match.arg(hits, c("all", "conservative"))
+  lists = match.arg(lists, c("entity", "ignore"))
+  if(lists == "ignore") uncounted = TRUE
   hotspots = match.arg(hotspots, c("curated", "all"))
   if(!max_tier %in% 1:2) stop("max_tier must be 1 or 2")
   if(hotspots == "all" && is.null(called_hotspots)){
@@ -197,6 +211,10 @@ apply_hit_rules = function(maf_data,
     all_rules$role[use_inferred] = paste0(all_rules$role_inferred[use_inferred], " (inferred)")
   }
   rules = all_rules[all_rules$max_tier == max_tier, , drop = FALSE]
+  # entities with a curated gene list, from every rule (not just the requested genes' rules: an entity whose list
+  # has none of the requested genes still has a list, and doesn't fall back to the default rules)
+  listed = unique(rules$entity[!is.na(rules$tier)])
+  with_rows = unique(rules$entity[rules$entity != "*"])
   if(!is.null(genes)){
     unknown = setdiff(genes, rules$gene)
     if(length(unknown)){
@@ -206,10 +224,8 @@ apply_hit_rules = function(maf_data,
     rules = rules[rules$gene %in% genes, , drop = FALSE]
   }
   # entities with a curated gene list (rows with a tier); others use the default ("*") rows
-  listed = unique(rules$entity[!is.na(rules$tier)])
   meta$.entity = as.character(meta[[entity_column]])
-  meta$.rule_entity = ifelse(meta$.entity %in% listed | meta$.entity %in% rules$entity[rules$entity != "*"],
-                             meta$.entity, "*")
+  meta$.rule_entity = ifelse(meta$.entity %in% listed | meta$.entity %in% with_rows, meta$.entity, "*")
   # a listed entity uses only its own rows (a gene not on its list isn't counted there)
   status = merge(meta[, c("sample_id", ".entity", ".rule_entity")],
                  rules[, c("gene", "entity", "rule", "role")],
@@ -241,6 +257,15 @@ apply_hit_rules = function(maf_data,
     if(nrow(grid)){
       grid$counted = FALSE
       status = rbind(status, grid[, colnames(status)])
+    }
+    if(lists == "ignore"){
+      cn_sv = unique(rules$gene[grepl("GAIN|AMP|LOSS|HOMDEL|SV=", rules$rule)])
+      mixed = intersect(cn_sv, unique(status$gene[!status$counted]))
+      if(length(mixed)){
+        message("Counted with mutations only in entities without their copy number or rearrangement rule: ",
+                paste(mixed, collapse = ", "))
+      }
+      status$counted = TRUE
     }
   }
   # rows with an empty rule are kept: the gene is counted in the entity but nothing qualifies (conservative counting

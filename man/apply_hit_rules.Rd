@@ -21,7 +21,8 @@ apply_hit_rules(
   sv_positive_values = "POS",
   cnv_args = list(),
   genome_build = NULL,
-  uncounted = FALSE
+  uncounted = FALSE,
+  lists = "entity"
 )
 }
 \arguments{
@@ -81,6 +82,10 @@ MAF's \code{genome_build} attribute, else "grch37".}
 
 \item{uncounted}{Also score genes that aren't counted in a sample's entity
 (see Uncounted genes). Default FALSE.}
+
+\item{lists}{"entity" (default): a gene counts only in the entities whose
+curated list (or driver tables) includes it. "ignore": every requested gene
+counts in every entity (see Ignoring the gene lists).}
 }
 \value{
 A list:
@@ -169,6 +174,16 @@ rules, else any non-silent mutation in \code{hits = "all"} and nothing in
 \code{hits = "conservative"}). Genes with no rule at all are included.
 \code{\link{summarize_hit_rules}} leaves these rows out of its tests and
 of the any-gene totals.
+}
+
+\subsection{Ignoring the gene lists}{
+
+With \code{lists = "ignore"}, every requested gene counts in every entity:
+the gene lists only decide which genes have rules. Genes on an entity's
+list keep the entity's rule; the others use the gene's default rule, as
+with \code{uncounted = TRUE}, and are counted. Default rules have mutation
+terms only, so a gene with copy number or rearrangement terms in some
+entity is counted differently across entities (a message names these).
 }
 
 \subsection{Data not assessed}{
