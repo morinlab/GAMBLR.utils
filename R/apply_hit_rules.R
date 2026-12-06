@@ -97,8 +97,8 @@
 #'   coordinates in the MAF's build (\code{grch37_chrom}, \code{grch37_start},
 #'   \code{grch37_end} or the \code{hg38_} equivalents; the format of LLMPP's
 #'   \code{hotspots/hotspot_residues.tsv}).
-#' @param max_tier Highest tier of the curated gene lists counted: 1 (default)
-#'   or 2.
+#' @param max_tier Highest tier of the curated gene lists counted: 2 (default)
+#'   or 1.
 #' @param inferred_roles With \code{hits = "conservative"}, also use roles
 #'   inferred from dNdScv mutation patterns. Default FALSE.
 #' @param hit_rules Optional hit rules table; default the \code{hit_rules}
@@ -155,7 +155,7 @@ apply_hit_rules = function(maf_data,
                            hits = "all",
                            hotspots = "curated",
                            called_hotspots = NULL,
-                           max_tier = 1,
+                           max_tier = 2,
                            inferred_roles = FALSE,
                            hit_rules = NULL,
                            entity_column = "pathology",

@@ -1,5 +1,5 @@
 toy_rules = data.frame(
-  max_tier = 1L,
+  max_tier = 2L,   # the default cut-off
   gene = c("CREBBP", "CREBBP", "EZH2", "EZH2", "MYC", "MYC", "GENEX"),
   entity = c("FL", "*", "FL", "*", "BL", "*", "FL"),
   tier = c(1L, NA, 1L, NA, 1L, NA, 1L),
