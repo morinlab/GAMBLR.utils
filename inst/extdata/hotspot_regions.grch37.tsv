@@ -199,6 +199,8 @@ RHOA	RHOA_G17	hotspot	missense,inframe	3	49412973	49412973	-	LOF	TRUE			17	hotsp
 RHOA	RHOA_5-6	hotspot	missense,inframe	3	49413007	49413010	-		TRUE	23143595		5-6	hotspot	23143595	
 RHOA	RHOA_Switch	hotspot	missense,inframe	3	49405879	49405966	-		TRUE			61-78	grouping		
 RHOA	RHOA_Effector	hotspot	missense,inframe	3	49412891	49412935	-		TRUE	25044415		30-44	grouping	25044415	
+SMARCA4	SMARCA4_ATPase	region	missense,inframe	19	11123646	11144157	+	LOF	TRUE	38458188	SMARCA4 missense mutations in Burkitt lymphoma cluster in the ATPase (helicase) module and are almost always heterozygous; a knock-in of R1192C into BL cell lines left the protein abundant but phenocopied SMARCA4 loss, so these act as inactivating or dominant-negative alleles. A minority of helicase-domain missense mutations retain partial or full remodelling activity (Fernando 2020, PMID 33144586).	766-1246	grouping		38458188
+SMARCA4	SMARCA4_R1192	hotspot	missense	19	11143993	11143995	+	LOF	FALSE	38458188	R1192C knock-in into BL cell lines phenocopied SMARCA4 loss	1192	hotspot		38458188
 SGK1	SGK1_trunc	truncation	trunc,splicesite,spliceregion	6	134492254	134495732	-	GOF	TRUE	33988691		121-410	grouping		33988691
 STAT3	STAT3_D566	hotspot	missense	17	40475328	40475330	-	LOF	TRUE	26553978	dominant negative	566	hotspot		26553978
 STAT3	STAT3_N567	hotspot	missense	17	40475325	40475325	-	LOF	TRUE			567	hotspot		31737384
