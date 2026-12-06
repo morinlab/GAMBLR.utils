@@ -1,5 +1,7 @@
 gene	alias	class	type	chrom	start	end	strand	effect	include	citation	summary	residues	kind	first_report	functional
 ARID1A	ARID1A_trunc	truncation	trunc,splicesite,spliceregion	1	1	300000000	+	LOF	TRUE			1-2285	grouping		
+ATP6V1B2	ATP6V1B2_Y371	hotspot	missense	8	20073956	20073958	+	LOF	TRUE		FL hotspot mutations Y371C and R400Q make the V-ATPase hypomorphic (reduced catalytic activity, impaired lysosomal acidification); cells activate autophagic flux and keep mTOR active, surviving low leucine	371	hotspot		30720463
+ATP6V1B2	ATP6V1B2_R400	hotspot	missense	8	20074767	20074769	+	LOF	TRUE		FL hotspot mutations Y371C and R400Q make the V-ATPase hypomorphic (reduced catalytic activity, impaired lysosomal acidification); cells activate autophagic flux and keep mTOR active, surviving low leucine	400	hotspot		30720463
 B2M	B2M_L7	hotspot	missense	15	45003763	45003764	+	LOF	TRUE	31697821		7	hotspot	31697821	
 B2M	B2M_C45	hotspot	missense	15	45007686	45007688	+	LOF	TRUE			45	hotspot		
 B2M	B2M_L10	hotspot	missense	15	45003773	45003773	+		TRUE			10	hotspot		
@@ -181,6 +183,7 @@ NOTCH2	NOTCH2_PEST	region	trunc	1	1	120459150	-	GOF	TRUE			2065-2471	grouping
 NRAS	NRAS_G12	hotspot	missense	1	115258747	115258748	-	GOF	TRUE		NRAS codon 12, 13 and 61 mutations are activating; in mouse models codon 61 mutants are the most oncogenic, explaining their selection in melanoma	12	hotspot		25252692
 NRAS	NRAS_G13	hotspot	missense	1	115258744	115258745	-	GOF	TRUE		NRAS codon 12, 13 and 61 mutations are activating; in mouse models codon 61 mutants are the most oncogenic, explaining their selection in melanoma	13	hotspot		25252692
 NRAS	NRAS_Q61	hotspot	missense	1	115256528	115256530	-	GOF	TRUE		NRAS codon 12, 13 and 61 mutations are activating; in mouse models codon 61 mutants are the most oncogenic, explaining their selection in melanoma	61	hotspot		25252692
+PIK3CD	PIK3CD_E1021	hotspot	missense	1	9787030	9787032	+	GOF	TRUE		E1021K (the activated PI3K-delta syndrome allele) enhances p110delta membrane association and kinase activity, raising PIP3 and phospho-AKT in lymphocytes	1021	hotspot		24136356
 POU2AF1	POU2AF1_trunc	truncation	trunc,splicesite,spliceregion,startloss,stoploss	11	1	300000000	-	LOF	TRUE			1-256	grouping		
 POU2F2	POU2F2_Q238	hotspot	missense,inframe	19	42600031	42600031	-		TRUE			238	hotspot		
 POU2F2	POU2F2_T239	hotspot	missense,inframe	19	42600030	42600030	-	NEO	TRUE	24435047		239	hotspot	24435047	
@@ -202,6 +205,7 @@ RHOA	RHOA_G17	hotspot	missense,inframe	3	49412973	49412973	-	LOF	TRUE			17	hotsp
 RHOA	RHOA_5-6	hotspot	missense,inframe	3	49413007	49413010	-		TRUE	23143595		5-6	hotspot	23143595	
 RHOA	RHOA_Switch	hotspot	missense,inframe	3	49405879	49405966	-		TRUE			61-78	grouping		
 RHOA	RHOA_Effector	hotspot	missense,inframe	3	49412891	49412935	-		TRUE	25044415		30-44	grouping	25044415	
+RRAGC	RRAGC_NBD	region	missense	1	39322635	39325117	-	GOF	TRUE	26691987	RRAGC missense mutations in FL cluster around the guanine nucleotide-binding pocket; all eight tested mutants (K74R, S75N/F, T90N, I99F, W115R, D116G, P118L) increased raptor binding and made mTORC1 signalling resistant to amino-acid deprivation (Okosun 2016), confirmed independently by Ying 2016 (PMID 27267853)	68-119	grouping		26691987
 SMARCA4	SMARCA4_ATPase	region	missense,inframe	19	11123646	11144157	+	LOF	TRUE	38458188	SMARCA4 missense mutations in Burkitt lymphoma cluster in the ATPase (helicase) module and are almost always heterozygous; a knock-in of R1192C into BL cell lines left the protein abundant but phenocopied SMARCA4 loss, so these act as inactivating or dominant-negative alleles. A minority of helicase-domain missense mutations retain partial or full remodelling activity (Fernando 2020, PMID 33144586).	766-1246	grouping		38458188
 SMARCA4	SMARCA4_R1192	hotspot	missense	19	11143993	11143995	+	LOF	FALSE	38458188	R1192C knock-in into BL cell lines phenocopied SMARCA4 loss	1192	hotspot		38458188
 SGK1	SGK1_trunc	truncation	trunc,splicesite,spliceregion	6	134492254	134495732	-	GOF	TRUE	33988691		121-410	grouping		33988691

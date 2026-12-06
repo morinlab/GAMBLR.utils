@@ -23,6 +23,7 @@ pmid	first_author	year	journal	title	doi	citekey
 23699601	Morin	2013	Blood	Mutational and structural analysis of diffuse large B-cell lymphoma using whole-genome sequencing	10.1182/blood-2013-02-483727	morinMutationalStructuralAnalysis2013
 23791182	King	2013	Cell	The ubiquitin ligase FBXW7 modulates leukemia-initiating cell activity by regulating MYC stability	10.1016/j.cell.2013.05.041	kingUbiquitinLigaseFBXW72013
 23974956	Ying	2013	Nat Immunol	MEF2B mutations lead to deregulated expression of the oncogene BCL6 in diffuse large B cell lymphoma	10.1038/ni.2688	yingMEF2BMutationsLead2013
+24136356	Angulo	2013	Science	Phosphoinositide 3-kinase δ gene mutation predisposes to respiratory infection and airway damage	10.1126/science.1243292	
 24224811	Wey	2013	Biochemistry	Kinetic mechanisms of mutation-dependent Harvey Ras activation and their relevance for the development of Costello syndrome	10.1021/bi400679q	
 24241536	Waterfall	2014	Nat Genet	High prevalence of MAP2K1 mutations in variant and IGHV4-34-expressing hairy-cell leukemias	10.1038/ng.2828	waterfallHighPrevalenceMAP2K12014
 24315485	Hu	2013	Cell	Crystal structure of TET2-DNA complex: insight into TET-mediated 5mC oxidation	10.1016/j.cell.2013.11.020	huCrystalStructureTET2DNA2013
@@ -43,6 +44,7 @@ pmid	first_author	year	journal	title	doi	citekey
 26551667	da Silva Almeida	2015	Nat Genet	The mutational landscape of cutaneous T cell lymphoma and S<U+00E9>zary syndrome	10.1038/ng.3442	dasilvaalmeidaMutationalLandscapeCutaneous2015
 26553978	Mertens	2015	Proc Natl Acad Sci U S A	Mutations in the linker domain affect phospho-STAT3 function and suggest targets for interrupting STAT3 activity	10.1073/pnas.1515876112	mertensMutationsLinkerDomain2015
 26598523	Floor	2016	J Biol Chem	Autoinhibitory Interdomain Interactions and Subfamily-specific Extensions Redefine the Catalytic Core of the Human DEAD-box Protein DDX3	10.1074/jbc.M115.700625	floorAutoinhibitoryInterdomainInteractions2016
+26691987	Okosun	2016	Nat Genet	Recurrent mTORC1-activating RRAGC mutations in follicular lymphoma	10.1038/ng.3473	okosunRecurrentMTORC1activatingRRAGC2016
 26989201	Healy	2016	Blood	GNA13 loss in germinal center B cells leads to impaired apoptosis and promotes lymphoma in vivo	10.1182/blood-2015-07-659938	healyGNA13LossGerminal2016
 27325104	Louissaint A Jr	2016	Blood	Pediatric-type nodal follicular lymphoma: a biologically distinct lymphoma with frequent MAPK pathway mutations	10.1182/blood-2015-12-682591	louissaintPediatrictypeNodalFollicular2016
 27338637	Ozawa	2016	Mod Pathol	A study of the mutational landscape of pediatric-type follicular lymphoma and pediatric nodal marginal zone lymphoma	10.1038/modpathol.2016.102	ozawaStudyMutationalLandscape2016
@@ -67,6 +69,7 @@ pmid	first_author	year	journal	title	doi	citekey
 30341394	Caeser	2019	Leukemia	Targeting MEK in vemurafenib-resistant hairy cell leukemia	10.1038/s41375-018-0270-2	caeserTargetingMEKVemurafenibresistant2019
 30514704	Blombery	2019	Cancer Discov	Acquisition of the Recurrent Gly101Val Mutation in BCL2 Confers Resistance to Venetoclax in Patients with Progressive Chronic Lymphocytic Leukemia	10.1158/2159-8290.CD-18-1119	blomberyAcquisitionRecurrentGly101Val2019
 30617194	Grande	2019	Blood	Genome-wide discovery of somatic coding and noncoding mutations in pediatric endemic and sporadic Burkitt lymphoma	10.1182/blood-2018-09-871418	grandeGenomewideDiscoverySomatic2019
+30720463	Wang	2019	J Clin Invest	Follicular lymphoma-associated mutations in vacuolar ATPase ATP6V1B2 activate autophagic flux and mTOR	10.1172/JCI98288	wangFollicularLymphomaAssociated
 30952657	Poulin	2019	Cancer Discov	Tissue-Specific Oncogenic Activity of KRAS(A146T)	10.1158/2159-8290.CD-18-1220	poulinTissueSpecificOncogenicActivity2019
 31160589	Birkinshaw	2019	Nat Commun	Structures of BCL-2 in complex with venetoclax reveal the molecular basis of resistance mutations	10.1038/s41467-019-10363-1	birkinshawStructuresBCL2Complex2019
 31697821	Chapuy	2019	Blood	Genomic analyses of PMBL reveal new drivers and mechanisms of sensitivity to PD-1 blockade	10.1182/blood.2019002067	chapuyGenomicAnalysesPMBL2019
