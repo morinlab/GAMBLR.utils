@@ -124,7 +124,9 @@ cnv_calling_settings = function(pipeline, feature_set = NULL, cnv_args = list(),
 #'
 #' @param seg_data Segments with ID, chrom, start, end and log.ratio or CN.
 #' @param value_scale "log_ratio" or "CN".
-#' @param centering "median", "mode" (CN only) or "none".
+#' @param centering "mode", "median" or "none" (see
+#' [segmented_data_to_cnv_status]). Default NULL: "mode" when `seg_data` has a
+#' CN column, otherwise "median".
 #' @param autosomes_only Use autosomes only. Default TRUE.
 #'
 #' @return A named vector of baselines (names = sample IDs), on the scale of
@@ -136,9 +138,10 @@ cnv_calling_settings = function(pipeline, feature_set = NULL, cnv_args = list(),
 #' segs = data.frame(ID = "s1", chrom = c("1", "2"), start = 1, end = c(2e8, 1e8),
 #'                   CN = c(2, 1), log.ratio = c(0, -1))
 #' cnv_sample_baseline(segs, "CN", "mode")
-cnv_sample_baseline = function(seg_data, value_scale = "log_ratio", centering = "median",
+cnv_sample_baseline = function(seg_data, value_scale = "log_ratio", centering = NULL,
                                autosomes_only = TRUE){
   segs = as.data.frame(seg_data)
+  centering = .resolve_centering(centering, segs)
   value_col = if(value_scale == "CN") "CN" else "log.ratio"
   if(!value_col %in% colnames(segs)) stop("seg_data has no ", value_col, " column")
   segs$chrom = gsub("^chr", "", as.character(segs$chrom))
@@ -148,4 +151,90 @@ cnv_sample_baseline = function(seg_data, value_scale = "log_ratio", centering = 
                               centering, autosomes_only)
   first = !duplicated(segs$ID)
   stats::setNames(centre[first], segs$ID[first])
+}
+
+# segmented_data_to_cnv_status(value_scale = "auto"): call each sample on its
+# own scale, with the settings cnv_calling_settings() gives its CN type (a
+# cn_type column, e.g. from calibrated GAMBLR.results/GAMBLR.open segments;
+# otherwise the type of its pipeline, from cn_pipeline, pipeline or module;
+# otherwise relative). Samples with the same settings are called together and
+# the results combined in the order segmented_data_to_cnv_status returns them.
+# `a` is the full argument list of the call; `given` the names of the
+# arguments the caller set, whose values override the per-scale settings.
+.cnv_status_by_scale = function(a, given){
+  segs = as.data.frame(a$seg_data)
+  if(nrow(segs) == 0) stop("seg_data has no segments")
+  ids = as.character(segs$ID)
+  first_per_sample = function(x){
+    x = as.character(x)
+    keep = !is.na(x) & !duplicated(paste(ids, is.na(x)))
+    v = tapply(x[keep], ids[keep], function(y) y[1])
+    v
+  }
+  samples = sort(unique(ids))
+  pipe_col = intersect(c("cn_pipeline", "pipeline", "module"), colnames(segs))[1]
+  pipeline = if(is.na(pipe_col)) rep(NA_character_, length(samples)) else
+    unname(first_per_sample(segs[[pipe_col]])[samples])
+  cn_type = if("cn_type" %in% colnames(segs)) unname(first_per_sample(segs$cn_type)[samples]) else
+    rep(NA_character_, length(samples))
+  if(is.na(pipe_col) && !"cn_type" %in% colnames(segs)){
+    message("value_scale = \"auto\": seg_data has no cn_type or pipeline column, so all ",
+            "samples are called as relative copy number (log ratio)")
+  }
+  # a classifier set's own conventions (e.g. DLBClass on log ratios, LymphGen's
+  # 0.5/1.5) apply only when every feature comes from that one set; a pooled
+  # table (e.g. the core set: DLBClass plus curated features, or "all") or one
+  # built by a tool gets the per-scale defaults
+  feature_set = NULL
+  if(!is.null(a$cnv_features) && "feature_set" %in% colnames(a$cnv_features)){
+    fs = unique(as.character(a$cnv_features$feature_set))
+    if(length(fs) == 1 && !is.na(fs)) feature_set = fs
+  }
+  overrides = a[intersect(given, c("centering", "single_thresh", "high_thresh", "gene_rule",
+                                   "homdel_max_cn"))]
+  st = cnv_calling_settings(ifelse(is.na(pipeline), "unknown", pipeline), feature_set = feature_set,
+                            cnv_args = overrides, cn_type = cn_type)
+  key = do.call(paste, c(st[, c("value_scale", "centering", "single_thresh", "high_thresh",
+                                "gene_rule", "homdel_max_cn")], sep = "|"))
+  groups = split(samples, factor(key, levels = unique(key[order(-table(key)[key])])))
+  meta = a$these_samples_metadata
+  if(!is.null(meta)){
+    meta = as.data.frame(meta)
+    # samples without segments are returned by the first (largest) group
+    no_segs = setdiff(as.character(meta$sample_id), samples)
+  }
+  a$value_scale = NULL
+  parts = lapply(seq_along(groups), function(g){
+    these = groups[[g]]
+    s = st[match(these[1], samples), ]
+    b = a
+    b$seg_data = a$seg_data[as.character(a$seg_data$ID) %in% these, , drop = FALSE]
+    if(!is.null(meta)){
+      keep = as.character(meta$sample_id) %in% these | (g == 1 & as.character(meta$sample_id) %in% no_segs)
+      b$these_samples_metadata = meta[keep, , drop = FALSE]
+      if(nrow(b$these_samples_metadata) == 0) return(NULL)
+    }
+    b$value_scale = s$value_scale
+    b$centering = s$centering
+    b$single_thresh = s$single_thresh
+    b$high_thresh = s$high_thresh
+    b$gene_rule = s$gene_rule
+    b["homdel_max_cn"] = list(if(is.na(s$homdel_max_cn)) NULL else s$homdel_max_cn)
+    do.call(segmented_data_to_cnv_status, b)
+  })
+  parts = parts[!vapply(parts, is.null, logical(1))]
+  if(length(parts) == 1) return(parts[[1]])
+  out_samples = if(!is.null(meta)) sort(unique(as.character(meta$sample_id))) else samples
+  if(a$output_format == "gsm"){
+    out = do.call(cbind, unname(c(parts[1], lapply(parts[-1], function(p) p[, -1, drop = FALSE]))))
+    return(out[, c(colnames(out)[1], intersect(out_samples, colnames(out))), drop = FALSE])
+  }
+  if(a$output_format == "long"){
+    out = dplyr::bind_rows(parts)
+    out = out[order(match(out$sample_id, out_samples), method = "radix"), , drop = FALSE]
+    rownames(out) = NULL
+    return(out)
+  }
+  out = do.call(rbind, unname(parts))
+  out[intersect(out_samples, rownames(out)), , drop = FALSE]
 }

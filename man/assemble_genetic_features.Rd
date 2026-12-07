@@ -135,8 +135,13 @@ larger change).}
 by \code{get_cnv_features()} without a \code{feature_set}.}
 
 \item{cnv_args}{Optional named list of further arguments for
-\code{\link{segmented_data_to_cnv_status}}, e.g.
-\code{list(value_scale = "CN", centering = "mode")}.}
+\code{\link{segmented_data_to_cnv_status}}. By default each sample is
+called on its own scale (\code{value_scale = "auto"}: absolute copy number
+on CN, relative copy number on the log ratio; a single classifier feature
+set keeps its own conventions). E.g. \code{list(unadjusted = TRUE)} adds
+genome-relative companions (\code{<feature>_unadjusted}) of the features
+measured relative to an arm; \code{list(value_scale = "log_ratio")} calls
+every sample on the log ratio, as before.}
 
 \item{unassessed_value}{Value for samples whose data of a type wasn't
 assessed. Default 0, the same as assessed with no event; NA marks them

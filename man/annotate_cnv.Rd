@@ -10,7 +10,7 @@ annotate_cnv(
   these_samples_metadata,
   genome_build,
   value_scale = "log_ratio",
-  centering = "median",
+  centering = NULL,
   centering_autosomes_only = TRUE,
   single_thresh = NULL,
   background = "auto",
@@ -37,20 +37,48 @@ defines the samples returned. Samples without segments get no events.}
 \item{genome_build}{Genome build of \code{seg_data}. Only "grch37" (or "hg19")
 is currently supported.}
 
-\item{value_scale}{"log_ratio" (default) or "CN".}
+\item{value_scale}{"log_ratio" (default), "CN", or "auto": each sample
+on its own scale, with the settings \link{cnv_calling_settings} gives its copy
+number type -- absolute copy number (e.g. battenberg, PureCN, or gatk_cnv
+calibrated with \code{GAMBLR.results::get_cn_segments(calibrate = TRUE)}) on CN
+centred on the sample's dominant level, relative copy number on the log
+ratio centred on its median, with the thresholds of the scale. A
+classifier feature set's own conventions apply only when every row of
+\code{cnv_features} comes from that one set (e.g. \code{get_cnv_features(feature_set = "DLBClass")}: log ratios for all; "LymphGen_model": 0.5 and 1.5 on both
+scales); pooled tables (the core set, "all", or features built with
+\link{gene_cnv_features}) get the per-scale defaults. The type is read from a \code{cn_type} column, else
+from the pipeline (\code{cn_pipeline}, \code{pipeline} or \code{module}; see
+\link{cn_pipeline_types}); samples with neither are relative. \code{centering},
+\code{single_thresh}, \code{high_thresh}, \code{gene_rule} and \code{homdel_max_cn}, when
+given, override the settings for every sample. This is how GAMBLR's own
+functions (e.g. \link{apply_hit_rules}) call copy number, so use it to get the
+same calls.}
 
 \item{centering}{How each sample's genome-wide baseline is set before
 calling. All are computed internally from \code{seg_data} (after blacklist
 trimming), so nothing needs to be run beforehand:
 \itemize{
-\item "median" (default): the length-weighted median of the sample's
-values (log.ratio or CN, depending on \code{value_scale}).
-\item "mode": the sample's dominant CN level, from
-\link{segmented_data_to_ploidy_estimate} with \code{method = "mode"}. Requires
-\code{value_scale = "CN"}. Samples without an estimate use 2.
+\item "mode": the baseline used throughout GAMBLR
+(\link{segmented_data_to_cn_matrix} with \code{adjust_for_ploidy = TRUE},
+\link{center_segments}, \link{add_segment_baseline}): the mean copy number within
+the sample's dominant CN state, from \link{segmented_data_to_ploidy_estimate}
+with \code{method = "mode"}, or a \code{baseline_cn} of method "mode" already on
+the segments (e.g. from \code{GAMBLR.results::get_cn_segments}). With
+\code{value_scale = "log_ratio"}, the centre is the length-weighted mean log
+ratio of the sample's segments in that CN state (where the sample is
+neutral by CN), as in \link{center_segments}. Needs a CN column.
+\item "median": the length-weighted median of the sample's values
+(log.ratio or CN, depending on \code{value_scale}), as DLBClass centres.
 \item "none": no sample-specific baseline; values are relative to
 diploid (log.ratio 0 or CN 2).
-}}
+}
+Default NULL: "mode" when \code{seg_data} has copy number (a CN column),
+otherwise "median"; \code{output_format = "gsm"} uses "median", as DLBClass
+does. Samples without an estimate use diploid.
+Under "median" and "mode", samples whose segments all come from
+controlfreec (by a \code{module}, \code{cn_pipeline} or \code{pipeline} column) are
+centred on diploid instead: controlfreec doesn't report copy-neutral
+segments, so a baseline estimated from the rest would be wrong.}
 
 \item{centering_autosomes_only}{Use autosomes (1-22) only when computing
 the sample baseline, as every other GAMBLR baseline does. Default TRUE.
@@ -68,9 +96,15 @@ table in use. A feature is measured relative to an arm feature in the
 same table that contains it and has the same direction (e.g. a focal
 18q gain relative to the 18q gain arm feature). Adding an arm feature
 to a table therefore makes the focal features on that arm, in the same
-direction, relative to it. A non-empty \code{background_arm} overrides the
-rule for that row: an arm-type \code{region_name} forces that arm, and
-"none" forces the genome baseline.
+direction, relative to it. This keeps arm-level and focal features
+tabulated together from being nested (see \code{unadjusted} for the
+genome-relative values as well). In a table from a single feature set,
+a non-empty \code{background_arm} overrides the rule for that row (part of
+that set's recipe, e.g. LymphGen's genome-relative gene features): an
+arm-type \code{region_name} forces that arm, and "none" forces the genome
+baseline. In a pooled table (rows from several sets, such as the
+default core set or \code{feature_set = "all"}) the overrides are ignored
+and the rule applies to every row, with a message.
 \item "column": only the arms named in \code{background_arm}.
 \item "none": every feature is measured against the genome baseline.
 }}

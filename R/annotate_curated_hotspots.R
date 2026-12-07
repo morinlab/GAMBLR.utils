@@ -93,8 +93,13 @@
 #' \code{\link{get_cnv_features}}). Default NULL: the core set, as returned
 #' by \code{get_cnv_features()} without a \code{feature_set}.
 #' @param cnv_args Optional named list of further arguments for
-#' \code{\link{segmented_data_to_cnv_status}}, e.g.
-#' \code{list(value_scale = "CN", centering = "mode")}.
+#' \code{\link{segmented_data_to_cnv_status}}. By default each sample is
+#' called on its own scale (\code{value_scale = "auto"}: absolute copy number
+#' on CN, relative copy number on the log ratio; a single classifier feature
+#' set keeps its own conventions). E.g. \code{list(unadjusted = TRUE)} adds
+#' genome-relative companions (\code{<feature>_unadjusted}) of the features
+#' measured relative to an arm; \code{list(value_scale = "log_ratio")} calls
+#' every sample on the log ratio, as before.
 #' @param unassessed_value Value for samples whose data of a type wasn't
 #' assessed. Default 0, the same as assessed with no event; NA marks them
 #' instead. Copy number columns: samples with \code{cn_available} FALSE in
@@ -468,7 +473,10 @@ assemble_genetic_features <- function(unannotated_maf,
       seg_data = seg_data,
       cnv_features = cnv_features,
       these_samples_metadata = cnv_meta,
-      genome_build = if (!is.null(get_genome_build(seg_data))) get_genome_build(seg_data) else genome_build
+      genome_build = if (!is.null(get_genome_build(seg_data))) get_genome_build(seg_data) else genome_build,
+      # each sample on its own scale (absolute copy number on CN, relative on the log ratio), as GAMBLR calls copy
+      # number elsewhere; a single classifier feature set keeps its own conventions (see segmented_data_to_cnv_status)
+      value_scale = "auto"
     ), cnv_args)
     cnv_call$output_format <- "matrix"
     if (verbose) {

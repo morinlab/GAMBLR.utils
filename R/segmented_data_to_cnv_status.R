@@ -316,8 +316,13 @@
 # The arm each feature is measured relative to (NA = the genome baseline).
 # "auto" applies the DLBClass rule to the table in use: a non-arm feature is
 # measured relative to an arm feature in the same table that contains it and
-# has the same direction. A background_arm value overrides the rule for that
-# row ("none" = always genome-relative). "column" uses only background_arm.
+# has the same direction, so that arm-level and focal features tabulated
+# together aren't nested. A background_arm value overrides the rule for that
+# row ("none" = always genome-relative), but only in a table from a single
+# feature set (a classifier's recipe, e.g. LymphGen's genome-relative gene
+# features); in a pooled table (rows from several sets, e.g. the core set or
+# "all") the overrides are ignored and the rule applies to every row.
+# "column" uses only background_arm.
 .resolve_cnv_backgrounds = function(cnv_features, background){
   if(!background %in% c("auto", "column", "none")){
     stop("background must be \"auto\", \"column\" or \"none\"")
@@ -342,9 +347,36 @@
     }
   }
   explicit = !is.na(cnv_features$background_arm)
+  if(background == "auto" && .is_pooled_feature_table(cnv_features)){
+    bg = cnv_features$background_arm
+    same = (bg %in% "none" & is.na(resolved)) | (!is.na(resolved) & bg %in% resolved & bg == resolved)
+    overridden = explicit & !same
+    if(any(overridden)){
+      message("Pooled feature table (", paste(.feature_set_labels(cnv_features), collapse = ", "), "): ",
+              "background_arm values are ignored, so ", sum(overridden), " feature(s) are measured relative to ",
+              "their arm in the table, as the arm-level features are also tabulated (e.g. ",
+              paste(utils::head(paste0(cnv_features$name[overridden], " vs ", resolved[overridden]), 3),
+                    collapse = ", "), "). Use unadjusted = TRUE for their genome-relative values too.")
+    }
+    explicit[] = FALSE
+  }
   resolved[explicit] = cnv_features$background_arm[explicit]
   resolved[resolved %in% "none"] = NA
   resolved
+}
+
+# Feature sets of a cnv_features table's rows ("curated" for rows without one)
+.feature_set_labels = function(cnv_features){
+  if(!"feature_set" %in% colnames(cnv_features)) return(character(0))
+  unique(ifelse(is.na(cnv_features$feature_set), "curated", as.character(cnv_features$feature_set)))
+}
+
+# Whether a feature table pools rows from several feature sets (e.g. the core
+# set, DLBClass plus curated, or "all"), whose set-specific conventions
+# (background_arm overrides, a classifier's scale and thresholds) then don't
+# apply. Tables without a feature_set column are not pooled.
+.is_pooled_feature_table = function(cnv_features){
+  length(.feature_set_labels(cnv_features)) > 1
 }
 
 # Trim or drop segments overlapping blacklisted regions, considering only
@@ -411,48 +443,93 @@
 # Returns the (blacklist-trimmed) segments with .value, the centred copy
 # number change relative to the sample baseline, plus per-sample arm levels
 # for features called relative to their arm.
-# Baseline ("centre") of each segment's sample, on the scale of its values:
-# the sample's length-weighted median ("median"), its dominant CN level
-# ("mode", CN only) or the diploid level ("none"). segs needs ID and chrom;
-# values and lengths are aligned to its rows. Shared by
-# segmented_data_to_cnv_status and calculate_pga so both centre the same way.
+# Baseline ("centre") of each segment's sample, on the scale of its values.
+# "mode" is the baseline the rest of GAMBLR uses (segmented_data_to_cn_matrix
+# with adjust_for_ploidy, center_segments, add_segment_baseline): the mean CN
+# within the sample's dominant CN state, or a baseline_cn of method "mode"
+# already on the segments (e.g. from GAMBLR.results::get_cn_segments). On the
+# log ratio it is the length-weighted mean log ratio of the sample's segments
+# in that CN state (where it is neutral by CN), as center_segments does, and
+# needs a CN column. "median" is the length-weighted median of the values
+# (DLBClass's centring) and "none" the diploid level. Samples from a caller
+# with a fixed baseline (controlfreec) are centred on it under "mode" and
+# "median". segs needs ID and chrom (and CN for "mode"); values and lengths
+# are aligned to its rows. Shared by segmented_data_to_cnv_status,
+# annotate_cnv, cnv_sample_baseline and calculate_pga so all centre the same
+# way.
 .cnv_sample_centre = function(segs, values, lengths, value_scale, centering,
                               autosomes_only){
   if(!centering %in% c("median", "mode", "none")){
     stop("centering must be \"median\", \"mode\" or \"none\"")
   }
-  if(centering == "mode" && value_scale != "CN"){
-    stop("centering = \"mode\" requires value_scale = \"CN\"")
-  }
   diploid = ifelse(value_scale == "log_ratio", 0, 2)
   if(nrow(segs) == 0){
     return(numeric(0))
   }
+  cn = if(value_scale == "CN") values else if("CN" %in% colnames(segs)) as.numeric(segs$CN) else NULL
+  if(centering == "mode" && (is.null(cn) || all(is.na(cn)))){
+    stop("centering = \"mode\" needs copy number (a CN column); use \"median\" for log ratios without one")
+  }
+  ids = as.character(segs$ID)
   # placeholder rows (dummy_segment == 1) never count towards the baseline
   real = .real_segments(segs)
+  in_baseline = real
+  if(autosomes_only){
+    in_baseline = in_baseline & .is_autosome(segs$chrom)
+  }
   if(centering == "mode"){
-    baseline = segmented_data_to_ploidy_estimate(
+    has_cn = real & !is.na(cn)
+    est = segmented_data_to_ploidy_estimate(
       data.frame(ID = segs$ID, chrom = segs$chrom,
-                 start = segs$start, end = segs$end, CN = values)[real, , drop = FALSE],
+                 start = segs$start, end = segs$end, CN = cn)[has_cn, , drop = FALSE],
       method = "mode", autosomes_only = autosomes_only
     )
-    centre = baseline$ploidy[match(segs$ID, baseline$sample_id)]
-  }else if(centering == "median"){
-    in_baseline = real
-    if(autosomes_only){
-      in_baseline = in_baseline & .is_autosome(segs$chrom)
+    base_cn = est$ploidy[match(ids, est$sample_id)]
+    # a "mode" baseline already on the segments (computed genome-wide, so
+    # also right for region segments) is used where present
+    if(all(c("baseline_cn", "baseline_method") %in% colnames(segs))){
+      given = segs$baseline_method %in% "mode" & !is.na(segs$baseline_cn)
+      base_cn[given] = as.numeric(segs$baseline_cn[given])
     }
+    if(value_scale == "CN"){
+      centre = base_cn
+    }else{
+      neutral = in_baseline & !is.na(values) & !is.na(cn) & !is.na(base_cn) &
+        round(cn) == round(base_cn)
+      lr_centre = tapply(values[neutral] * lengths[neutral], ids[neutral], sum) /
+        tapply(lengths[neutral], ids[neutral], sum)
+      centre = as.vector(lr_centre[ids])
+    }
+  }else if(centering == "median"){
     rows = seq_len(nrow(segs))[in_baseline]
     medians = vapply(split(rows, segs$ID[in_baseline]),
                      function(ix) .weighted_region_value(values[ix], lengths[ix],
                                                          0.5, FALSE),
                      numeric(1))
-    centre = unname(medians[as.character(segs$ID)])
+    centre = unname(medians[ids])
   }else{
     centre = rep(diploid, nrow(segs))
   }
+  # samples from a caller with a fixed baseline (controlfreec, which doesn't
+  # report copy-neutral segments) are centred on it, as an estimate from their
+  # altered segments alone would be wrong
+  fixed = .fixed_baselines(segs)
+  if(length(fixed) > 0 && centering != "none"){
+    fixed_centre = if(value_scale == "log_ratio") log2(fixed / 2) else fixed
+    in_fixed = ids %in% names(fixed)
+    centre[in_fixed] = unname(fixed_centre[ids[in_fixed]])
+  }
   centre[is.na(centre)] = diploid
   centre
+}
+
+# Default centring: "mode" (the GAMBLR baseline) when the segments have copy
+# number, otherwise "median"; DLBClass's GSM output keeps "median", as DLBClass
+# centres on the median
+.resolve_centering = function(centering, seg_data, output_format = NULL){
+  if(!is.null(centering)) return(centering)
+  if(identical(output_format, "gsm")) return("median")
+  if("CN" %in% colnames(seg_data) && any(!is.na(seg_data$CN))) "mode" else "median"
 }
 
 .prepare_cnv_segments = function(seg_data, cnv_features, genome_build,
@@ -466,9 +543,6 @@
   }
   if(!centering %in% c("median", "mode", "none")){
     stop("centering must be \"median\", \"mode\" or \"none\"")
-  }
-  if(centering == "mode" && value_scale != "CN"){
-    stop("centering = \"mode\" requires value_scale = \"CN\"")
   }
   value_col = ifelse(value_scale == "log_ratio", "log.ratio", "CN")
   required_cols = c("ID", "chrom", "start", "end", value_col)
@@ -681,19 +755,48 @@
 #' defines the samples returned. Samples without segments get no events.
 #' @param genome_build Genome build of `seg_data`. Only "grch37" (or "hg19")
 #' is currently supported.
-#' @param value_scale "log_ratio" (default) or "CN".
+#' @param value_scale "log_ratio" (default), "CN", or "auto": each sample
+#' on its own scale, with the settings [cnv_calling_settings] gives its copy
+#' number type -- absolute copy number (e.g. battenberg, PureCN, or gatk_cnv
+#' calibrated with `GAMBLR.results::get_cn_segments(calibrate = TRUE)`) on CN
+#' centred on the sample's dominant level, relative copy number on the log
+#' ratio centred on its median, with the thresholds of the scale. A
+#' classifier feature set's own conventions apply only when every row of
+#' `cnv_features` comes from that one set (e.g. `get_cnv_features(feature_set
+#' = "DLBClass")`: log ratios for all; "LymphGen_model": 0.5 and 1.5 on both
+#' scales); pooled tables (the core set, "all", or features built with
+#' [gene_cnv_features]) get the per-scale defaults. The type is read from a `cn_type` column, else
+#' from the pipeline (`cn_pipeline`, `pipeline` or `module`; see
+#' [cn_pipeline_types]); samples with neither are relative. `centering`,
+#' `single_thresh`, `high_thresh`, `gene_rule` and `homdel_max_cn`, when
+#' given, override the settings for every sample. This is how GAMBLR's own
+#' functions (e.g. [apply_hit_rules]) call copy number, so use it to get the
+#' same calls.
 #' @param centering How each sample's genome-wide baseline is set before
 #' calling. All are computed internally from `seg_data` (after blacklist
 #' trimming), so nothing needs to be run beforehand:
 #' \itemize{
-#'   \item "median" (default): the length-weighted median of the sample's
-#'     values (log.ratio or CN, depending on `value_scale`).
-#'   \item "mode": the sample's dominant CN level, from
-#'     [segmented_data_to_ploidy_estimate] with `method = "mode"`. Requires
-#'     `value_scale = "CN"`. Samples without an estimate use 2.
+#'   \item "mode": the baseline used throughout GAMBLR
+#'     ([segmented_data_to_cn_matrix] with `adjust_for_ploidy = TRUE`,
+#'     [center_segments], [add_segment_baseline]): the mean copy number within
+#'     the sample's dominant CN state, from [segmented_data_to_ploidy_estimate]
+#'     with `method = "mode"`, or a `baseline_cn` of method "mode" already on
+#'     the segments (e.g. from `GAMBLR.results::get_cn_segments`). With
+#'     `value_scale = "log_ratio"`, the centre is the length-weighted mean log
+#'     ratio of the sample's segments in that CN state (where the sample is
+#'     neutral by CN), as in [center_segments]. Needs a CN column.
+#'   \item "median": the length-weighted median of the sample's values
+#'     (log.ratio or CN, depending on `value_scale`), as DLBClass centres.
 #'   \item "none": no sample-specific baseline; values are relative to
 #'     diploid (log.ratio 0 or CN 2).
 #' }
+#' Default NULL: "mode" when `seg_data` has copy number (a CN column),
+#' otherwise "median"; `output_format = "gsm"` uses "median", as DLBClass
+#' does. Samples without an estimate use diploid.
+#' Under "median" and "mode", samples whose segments all come from
+#' controlfreec (by a `module`, `cn_pipeline` or `pipeline` column) are
+#' centred on diploid instead: controlfreec doesn't report copy-neutral
+#' segments, so a baseline estimated from the rest would be wrong.
 #' @param centering_autosomes_only Use autosomes (1-22) only when computing
 #' the sample baseline, as every other GAMBLR baseline does. Default TRUE.
 #' `output_format = "gsm"` always uses FALSE (all chromosomes), as DLBClass
@@ -702,6 +805,14 @@
 #' Default NULL: 0.1 for `value_scale = "log_ratio"`, 0.5 for "CN".
 #' @param high_thresh Minimum copy number change for a level 2 event.
 #' Default NULL: 0.9 for `value_scale = "log_ratio"`, 1.5 for "CN".
+#' @param unadjusted With `background = "auto"`, also return, for every
+#' feature measured relative to an arm in the table, the same feature measured
+#' against the genome baseline, named `<feature>_unadjusted` (e.g.
+#' `TP53_loss_unadjusted` beside `TP53_loss` and `17p_loss`). The arm-relative
+#' feature counts a change beyond the arm (not nested in the arm-level
+#' feature); the unadjusted one counts the region's change by any mechanism,
+#' arm-level included. Default FALSE. Not available with `output_format =
+#' "gsm"`.
 #' @param background How to choose the arm, if any, that each non-arm
 #' feature is measured relative to:
 #' \itemize{
@@ -710,9 +821,15 @@
 #'     same table that contains it and has the same direction (e.g. a focal
 #'     18q gain relative to the 18q gain arm feature). Adding an arm feature
 #'     to a table therefore makes the focal features on that arm, in the same
-#'     direction, relative to it. A non-empty `background_arm` overrides the
-#'     rule for that row: an arm-type `region_name` forces that arm, and
-#'     "none" forces the genome baseline.
+#'     direction, relative to it. This keeps arm-level and focal features
+#'     tabulated together from being nested (see `unadjusted` for the
+#'     genome-relative values as well). In a table from a single feature set,
+#'     a non-empty `background_arm` overrides the rule for that row (part of
+#'     that set's recipe, e.g. LymphGen's genome-relative gene features): an
+#'     arm-type `region_name` forces that arm, and "none" forces the genome
+#'     baseline. In a pooled table (rows from several sets, such as the
+#'     default core set or `feature_set = "all"`) the overrides are ignored
+#'     and the rule applies to every row, with a message.
 #'   \item "column": only the arms named in `background_arm`.
 #'   \item "none": every feature is measured against the genome baseline.
 #' }
@@ -805,7 +922,7 @@ segmented_data_to_cnv_status = function(seg_data,
                                         these_samples_metadata,
                                         genome_build,
                                         value_scale = "log_ratio",
-                                        centering = "median",
+                                        centering = NULL,
                                         centering_autosomes_only = TRUE,
                                         single_thresh = NULL,
                                         high_thresh = NULL,
@@ -822,7 +939,23 @@ segmented_data_to_cnv_status = function(seg_data,
                                         homdel_max_cn = 0.5,
                                         bridge_gaps = 1e6,
                                         min_gain_spike = 1e5,
+                                        unadjusted = FALSE,
                                         chunk_size = 500){
+  # each sample on its own scale (see value_scale)
+  if(identical(value_scale, "auto")){
+    if(missing(these_samples_metadata)) these_samples_metadata = NULL
+    if(missing(genome_build)) genome_build = NULL
+    call_args = mget(names(formals(sys.function())), envir = environment())
+    given = setdiff(names(match.call())[-1], "")
+    return(.cnv_status_by_scale(call_args, given))
+  }
+  # genome-relative companions of the features measured relative to an arm
+  if(isTRUE(unadjusted)){
+    if(missing(these_samples_metadata)) these_samples_metadata = NULL
+    if(missing(genome_build)) genome_build = NULL
+    call_args = mget(names(formals(sys.function())), envir = environment())
+    return(.cnv_status_with_unadjusted(call_args))
+  }
   event_extent = match.arg(event_extent, c("run", "segment"))
   gene_rule = match.arg(gene_rule, c("fraction", "lymphgen"))
   if(!encoding %in% c("level", "binary", "value")){
@@ -831,6 +964,7 @@ segmented_data_to_cnv_status = function(seg_data,
   if(!output_format %in% c("matrix", "long", "gsm")){
     stop("output_format must be \"matrix\", \"long\" or \"gsm\"")
   }
+  centering = .resolve_centering(centering, seg_data, output_format)
   # DLBClass centres on all chromosomes; the GSM follows it
   if(output_format == "gsm" && centering_autosomes_only){
     if(!missing(centering_autosomes_only)){
@@ -1038,7 +1172,7 @@ annotate_cnv = function(seg_data,
                         these_samples_metadata,
                         genome_build,
                         value_scale = "log_ratio",
-                        centering = "median",
+                        centering = NULL,
                         centering_autosomes_only = TRUE,
                         single_thresh = NULL,
                         background = "auto",
@@ -1052,6 +1186,7 @@ annotate_cnv = function(seg_data,
   if(keep_all && clip_to_features){
     stop("keep_all and clip_to_features can't both be TRUE")
   }
+  centering = .resolve_centering(centering, seg_data)
   if(missing(these_samples_metadata)){
     these_samples_metadata = NULL
   }
@@ -1202,4 +1337,42 @@ annotate_cnv = function(seg_data,
   bridge$.rule_len = pmax(segs$end[i] - segs$start[i], segs$end[i + 1] - segs$start[i + 1])
   out = rbind(segs, bridge)
   out[order(out$ID, out$chrom, out$start), , drop = FALSE]
+}
+
+# segmented_data_to_cnv_status(unadjusted = TRUE): the call as asked, plus
+# each feature measured relative to an arm again against the genome baseline
+# as <name>_unadjusted, combined in the call's output format. `a` is the full
+# argument list of the call.
+.cnv_status_with_unadjusted = function(a){
+  if(identical(a$output_format, "gsm")){
+    stop("unadjusted = TRUE isn't available with output_format = \"gsm\" (the DLBClass GSM has a fixed set of rows)")
+  }
+  a$unadjusted = FALSE
+  features = a$cnv_features
+  if(is.null(features)){
+    features = get_cnv_features(if(is.null(a$genome_build)) "grch37" else a$genome_build)
+  }
+  features = .validate_cnv_features(features)
+  rel = if(identical(a$background, "none")) rep(NA_character_, nrow(features)) else
+    suppressMessages(.resolve_cnv_backgrounds(features, a$background))
+  main = do.call(segmented_data_to_cnv_status, a)
+  if(!any(!is.na(rel))){
+    message("unadjusted = TRUE: no feature is measured relative to an arm, so there are no unadjusted features to add")
+    return(main)
+  }
+  companion = features[!is.na(rel), , drop = FALSE]
+  companion$name = paste0(companion$name, "_unadjusted")
+  # genome-relative whatever the table: no arm rows, no overrides needed
+  companion$background_arm = "none"
+  b = a
+  b$cnv_features = companion
+  b$background = "none"
+  extra = do.call(segmented_data_to_cnv_status, b)
+  if(identical(a$output_format, "long")){
+    out = rbind(main, extra[, colnames(main), drop = FALSE])
+    out = out[order(match(out$sample_id, unique(main$sample_id)), method = "radix"), , drop = FALSE]
+    rownames(out) = NULL
+    return(out)
+  }
+  cbind(main, extra[rownames(main), , drop = FALSE])
 }

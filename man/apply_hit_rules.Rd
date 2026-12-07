@@ -75,7 +75,8 @@ Default "POS".}
 \item{cnv_args}{Optional named list of further arguments for
 \code{\link{segmented_data_to_cnv_status}} (e.g.
 \code{list(value_scale = "CN")}); they override the defaults here
-(\code{gene_rule = "fraction"}, \code{event_extent = "run"}).}
+(\code{value_scale = "auto"}, \code{gene_rule = "fraction"},
+\code{event_extent = "run"}).}
 
 \item{genome_build}{Genome build of the MAF, segments and SVs. Default: the
 MAF's \code{genome_build} attribute, else "grch37".}
@@ -128,7 +129,11 @@ truncation group (\code{\link{get_driver_coordinates}}, as
 \code{called_hotspots}.}
 \item{\code{GAIN}, \code{AMP}, \code{LOSS}, \code{HOMDEL}}{copy number over
 the gene: any gain, a level 2 gain, any loss, a level 2 loss, called by
-\code{\link{segmented_data_to_cnv_status}} with gene features limited to
+\code{\link{segmented_data_to_cnv_status}}, each tumour on its own scale
+(\code{value_scale = "auto"}: absolute copy number on CN, a change of
+0.5 copies from the sample's dominant level, HOMDEL at CN 0.5 or less,
+AMP 1.5 copies above it; relative copy number on the log ratio, 0.1 and
+0.9 from its median; see \code{\link{cnv_calling_settings}}), with gene features limited to
 changes of 30 Mb or less (\code{max_event_length}, as LymphGen's gene
 features). A change's length is measured along the run of neighbouring
 segments at its level (\code{event_extent = "run"}), so only focal-like

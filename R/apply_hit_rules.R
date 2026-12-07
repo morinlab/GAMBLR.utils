@@ -22,7 +22,11 @@
 #'     \code{called_hotspots}.}
 #'   \item{\code{GAIN}, \code{AMP}, \code{LOSS}, \code{HOMDEL}}{copy number over
 #'     the gene: any gain, a level 2 gain, any loss, a level 2 loss, called by
-#'     \code{\link{segmented_data_to_cnv_status}} with gene features limited to
+#'     \code{\link{segmented_data_to_cnv_status}}, each tumour on its own scale
+#'     (\code{value_scale = "auto"}: absolute copy number on CN, a change of
+#'     0.5 copies from the sample's dominant level, HOMDEL at CN 0.5 or less,
+#'     AMP 1.5 copies above it; relative copy number on the log ratio, 0.1 and
+#'     0.9 from its median; see \code{\link{cnv_calling_settings}}), with gene features limited to
 #'     changes of 30 Mb or less (\code{max_event_length}, as LymphGen's gene
 #'     features). A change's length is measured along the run of neighbouring
 #'     segments at its level (\code{event_extent = "run"}), so only focal-like
@@ -121,7 +125,8 @@
 #' @param cnv_args Optional named list of further arguments for
 #'   \code{\link{segmented_data_to_cnv_status}} (e.g.
 #'   \code{list(value_scale = "CN")}); they override the defaults here
-#'   (\code{gene_rule = "fraction"}, \code{event_extent = "run"}).
+#'   (\code{value_scale = "auto"}, \code{gene_rule = "fraction"},
+#'   \code{event_extent = "run"}).
 #' @param genome_build Genome build of the MAF, segments and SVs. Default: the
 #'   MAF's \code{genome_build} attribute, else "grch37".
 #' @param uncounted Also score genes that aren't counted in a sample's entity
@@ -312,14 +317,16 @@ apply_hit_rules = function(maf_data,
       cn_assessed = intersect(cn_assessed, meta$sample_id[meta$cn_available %in% TRUE])
     }
     cn_genes = unique(status$gene[vapply(terms, function(t) any(t %in% cn_terms), logical(1))])
-    features = .gene_cnv_features(cn_genes, genome_build)
+    features = gene_cnv_features(cn_genes, c("gain", "loss"), extent = "focal", genome_build = genome_build)
     if(nrow(features)){
-      # focal-like events only: changes up to 30 Mb, measured along the run of neighbouring segments at the call's
-      # level (so a broad change split into short segments doesn't count); cnv_args can override, e.g.
-      # gene_rule = "lymphgen" to judge each segment on its own length as LymphGen's training data do
+      # each tumour on its own scale (value_scale "auto": absolute copy number on CN from the sample's dominant
+      # level, relative on the log ratio from its median; see cnv_calling_settings), as GAMBLR calls copy number
+      # elsewhere. Focal-like events only: changes up to 30 Mb, measured along the run of neighbouring segments
+      # at the call's level (so a broad change split into short segments doesn't count); cnv_args can override,
+      # e.g. gene_rule = "lymphgen" to judge each segment on its own length as LymphGen's training data do
       args = utils::modifyList(list(seg_data = seg_data, cnv_features = features,
                                     these_samples_metadata = meta[meta$sample_id %in% cn_assessed, , drop = FALSE],
-                                    genome_build = genome_build, output_format = "long",
+                                    genome_build = genome_build, output_format = "long", value_scale = "auto",
                                     gene_rule = "fraction", event_extent = "run"),
                                cnv_args)
       cn = do.call(segmented_data_to_cnv_status, args)
@@ -442,27 +449,3 @@ called_hotspot_coordinates = function(called_hotspots, genome_build = "grch37"){
 }
 
 
-# Gene-level copy number features (one gain and one loss per gene) in the
-# format of segmented_data_to_cnv_status's cnv_features, with the settings of
-# the bundled LymphGen gene features (feature_set "LymphGen_model": events up to
-# 30 Mb, min_fraction 0.01, min_coverage 0.5, no background arm); how the event
-# length is measured is set by apply_hit_rules (run of segments by default)
-.gene_cnv_features = function(genes, genome_build, max_event_length = 3e7){
-  if(!length(genes)) return(data.frame())
-  reg = suppressMessages(gene_to_region(gene_symbol = genes, projection = genome_build, return_as = "df"))
-  reg = as.data.frame(reg)
-  gcol = intersect(c("hugo_symbol", "gene_name", "Hugo_Symbol", "gene"), colnames(reg))[1]
-  ccol = intersect(c("chromosome", "chrom", "Chromosome"), colnames(reg))[1]
-  scol = intersect(c("start", "Start", "start_position"), colnames(reg))[1]
-  ecol = intersect(c("end", "End", "end_position"), colnames(reg))[1]
-  reg = reg[!duplicated(reg[[gcol]]), , drop = FALSE]
-  missing = setdiff(genes, reg[[gcol]])
-  if(length(missing)) message("No coordinates for copy number of: ", paste(missing, collapse = ", "))
-  do.call(rbind, lapply(c("gain", "loss"), function(d){
-    data.frame(name = paste0(reg[[gcol]], "_", d), type = "gene", region_name = reg[[gcol]],
-               chrom = sub("^chr", "", as.character(reg[[ccol]])), start = as.numeric(reg[[scol]]),
-               end = as.numeric(reg[[ecol]]), direction = d, min_fraction = 0.01, min_coverage = 0.5,
-               background_arm = "none", max_event_length = max_event_length,
-               representative_gene = reg[[gcol]], stringsAsFactors = FALSE)
-  }))
-}

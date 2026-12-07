@@ -7,7 +7,7 @@
 cnv_sample_baseline(
   seg_data,
   value_scale = "log_ratio",
-  centering = "median",
+  centering = NULL,
   autosomes_only = TRUE
 )
 }
@@ -16,7 +16,9 @@ cnv_sample_baseline(
 
 \item{value_scale}{"log_ratio" or "CN".}
 
-\item{centering}{"median", "mode" (CN only) or "none".}
+\item{centering}{"mode", "median" or "none" (see
+\link{segmented_data_to_cnv_status}). Default NULL: "mode" when \code{seg_data} has a
+CN column, otherwise "median".}
 
 \item{autosomes_only}{Use autosomes only. Default TRUE.}
 }
