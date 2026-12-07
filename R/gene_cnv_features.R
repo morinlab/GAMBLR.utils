@@ -82,7 +82,7 @@ cnv_features_from_regions = function(regions, direction = c("gain", "loss"), ext
   direction = match.arg(direction, c("gain", "loss"), several.ok = TRUE)
   regions = as.data.frame(regions)
   if(!"chrom" %in% colnames(regions) && "chromosome" %in% colnames(regions)) regions$chrom = regions$chromosome
-  template = as.data.frame(cnv_features_grch37)[0, , drop = FALSE]
+  template = as.data.frame(GAMBLR.utils::cnv_features_grch37)[0, , drop = FALSE]
   one = function(d){
     n = nrow(regions)
     if(n == 0){
