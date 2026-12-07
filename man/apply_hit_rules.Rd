@@ -8,6 +8,7 @@ apply_hit_rules(
   maf_data,
   these_samples_metadata,
   genes = NULL,
+  noncoding_maf = NULL,
   seg_data = NULL,
   sv_data = NULL,
   hits = "all",
@@ -34,6 +35,10 @@ sample, with \code{sample_id} and \code{entity_column}. Mutations of other
 samples are dropped.}
 
 \item{genes}{Genes to report. Default NULL: every gene with a rule.}
+
+\item{noncoding_maf}{Optional MAF with non-coding mutations (e.g. from
+\code{get_ssm_by_regions}) for curated non-coding driver regions. Default:
+the non-coding rows of \code{maf_data}.}
 
 \item{seg_data}{Optional segmented copy number data (as for
 \code{\link{segmented_data_to_cnv_status}}; grch37 only). Without it,
@@ -126,7 +131,9 @@ splice site).}
 truncation group (\code{\link{get_driver_coordinates}}, as
 \code{\link{annotate_curated_drivers}} uses them), plus, with
 \code{hotspots = "all"}, a missense or in-frame mutation at a residue of
-\code{called_hotspots}.}
+\code{called_hotspots}. Also a mutation in a curated non-coding
+driver region (a region whose classes are all non-coding, e.g. the
+NFKBIZ 3' UTR), with the region's classes (see Non-coding regions).}
 \item{\code{GAIN}, \code{AMP}, \code{LOSS}, \code{HOMDEL}}{copy number over
 the gene: any gain, a level 2 gain, any loss, a level 2 loss, called by
 \code{\link{segmented_data_to_cnv_status}}, each tumour on its own scale
@@ -147,7 +154,8 @@ listed partners (\code{IGH}, \code{IGK}, \code{IGL}; \code{non-IG} for any
 other annotated partner). Only for curated driver rearrangements of the
 entity.}
 }
-With \code{hits = "all"} every non-silent coding mutation counts.
+With \code{hits = "all"} every non-silent coding mutation counts, plus
+mutations in curated non-coding driver regions.
 With \code{hits = "conservative"} mutations count only as the gene's role
 implies: truncating mutations and hotspots for loss-of-function genes,
 hotspots for gain-of-function (and neomorphic) genes, and none for genes of
@@ -159,8 +167,16 @@ the gene's mutation pattern in GAMBL's dNdScv results where there is no
 other evidence.
 }
 
-\subsection{Entities}{
+\subsection{Non-coding regions}{
 
+Curated non-coding driver regions (\code{\link{get_driver_coordinates}}
+entries of class "region" whose classes are all non-coding; currently the
+NFKBIZ 3' UTR) count for \code{MUT} and \code{MUT=HOTSPOT}. Their mutations
+are taken from \code{noncoding_maf}, else from the non-coding rows of
+\code{maf_data} (a coding-only MAF has none), for genomes and exomes alike
+(exome capture covers the NFKBIZ 3' UTR hotspot region). Other non-coding classes listed for coding entries
+(e.g. Splice_Region in truncation groups) don't count.
+#' ## Entities
 A sample's entity is its \code{entity_column} value (by default the
 pathology). In an entity with a curated gene list, only the genes on it (up
 to \code{max_tier}), or curated as its copy number or rearrangement drivers,

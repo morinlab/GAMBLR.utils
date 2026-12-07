@@ -142,3 +142,27 @@ test_that("an entity whose list has none of the requested genes still has a list
   expect_false(any(r$entity == "FL"))           # FL's list lacks MYC: not counted (no default fallback)
   expect_true(any(r$entity == "HGBL-NOS"))      # no list: default rule
 })
+
+test_that("curated non-coding driver regions (NFKBIZ 3' UTR) count; Splice_Region in truncation groups doesn't", {
+  rules = rbind(toy_rules,
+                transform(toy_rules[toy_rules$gene == "EZH2" & toy_rules$entity == "*", ], gene = "NFKBIZ"),
+                transform(toy_rules[toy_rules$gene == "CREBBP" & toy_rules$entity == "*", ], gene = "TNFAIP3"))
+  meta = data.frame(sample_id = c("g1", "g2", "c1"), pathology = "DLBCL", seq_type = c("genome", "genome", "capture"),
+                    stringsAsFactors = FALSE)
+  # g1: NFKBIZ 3' UTR in the curated region; g2: 3' UTR outside it and a TNFAIP3 Splice_Region; c1 (exome): nothing
+  maf = data.frame(Tumor_Sample_Barcode = c("g1", "g2", "g2"), Hugo_Symbol = c("NFKBIZ", "NFKBIZ", "TNFAIP3"),
+                   Variant_Classification = c("3'UTR", "3'UTR", "Splice_Region"),
+                   Chromosome = c("3", "3", "6"), Start_Position = c(101578300, 101579500, 138196060),
+                   End_Position = c(101578300, 101579500, 138196060), stringsAsFactors = FALSE)
+  for(h in c("all", "conservative")){
+    r = apply_hit_rules(maf, meta, hit_rules = rules, hits = h, genome_build = "grch37")$status
+    hit = function(s, g) r$hit[r$sample_id == s & r$gene == g]
+    expect_true(hit("g1", "NFKBIZ"))
+    expect_false(hit("g2", "NFKBIZ"))
+    expect_false(hit("g2", "TNFAIP3"))
+    expect_true(all(r$complete[r$gene == "NFKBIZ"]))   # exomes cover the UTR hotspot region too
+  }
+  # the same mutation from a separate non-coding MAF, with a coding MAF that has none
+  r = apply_hit_rules(maf[0, ], meta, hit_rules = rules, noncoding_maf = maf, genome_build = "grch37")$status
+  expect_true(r$hit[r$sample_id == "g1" & r$gene == "NFKBIZ"])
+})

@@ -19,7 +19,9 @@
 #'     truncation group (\code{\link{get_driver_coordinates}}, as
 #'     \code{\link{annotate_curated_drivers}} uses them), plus, with
 #'     \code{hotspots = "all"}, a missense or in-frame mutation at a residue of
-#'     \code{called_hotspots}.}
+#'     \code{called_hotspots}. Also a mutation in a curated non-coding
+#'     driver region (a region whose classes are all non-coding, e.g. the
+#'     NFKBIZ 3' UTR), with the region's classes (see Non-coding regions).}
 #'   \item{\code{GAIN}, \code{AMP}, \code{LOSS}, \code{HOMDEL}}{copy number over
 #'     the gene: any gain, a level 2 gain, any loss, a level 2 loss, called by
 #'     \code{\link{segmented_data_to_cnv_status}}, each tumour on its own scale
@@ -40,7 +42,8 @@
 #'     other annotated partner). Only for curated driver rearrangements of the
 #'     entity.}
 #' }
-#' With \code{hits = "all"} every non-silent coding mutation counts.
+#' With \code{hits = "all"} every non-silent coding mutation counts, plus
+#' mutations in curated non-coding driver regions.
 #' With \code{hits = "conservative"} mutations count only as the gene's role
 #' implies: truncating mutations and hotspots for loss-of-function genes,
 #' hotspots for gain-of-function (and neomorphic) genes, and none for genes of
@@ -51,7 +54,15 @@
 #' the gene's mutation pattern in GAMBL's dNdScv results where there is no
 #' other evidence.
 #'
-#' ## Entities
+#' ## Non-coding regions
+#' Curated non-coding driver regions (\code{\link{get_driver_coordinates}}
+#' entries of class "region" whose classes are all non-coding; currently the
+#' NFKBIZ 3' UTR) count for \code{MUT} and \code{MUT=HOTSPOT}. Their mutations
+#' are taken from \code{noncoding_maf}, else from the non-coding rows of
+#' \code{maf_data} (a coding-only MAF has none), for genomes and exomes alike
+#' (exome capture covers the NFKBIZ 3' UTR hotspot region). Other non-coding classes listed for coding entries
+#' (e.g. Splice_Region in truncation groups) don't count.
+#' #' ## Entities
 #' A sample's entity is its \code{entity_column} value (by default the
 #' pathology). In an entity with a curated gene list, only the genes on it (up
 #' to \code{max_tier}), or curated as its copy number or rearrangement drivers,
@@ -96,6 +107,9 @@
 #'   sample, with \code{sample_id} and \code{entity_column}. Mutations of other
 #'   samples are dropped.
 #' @param genes Genes to report. Default NULL: every gene with a rule.
+#' @param noncoding_maf Optional MAF with non-coding mutations (e.g. from
+#'   \code{get_ssm_by_regions}) for curated non-coding driver regions. Default:
+#'   the non-coding rows of \code{maf_data}.
 #' @param seg_data Optional segmented copy number data (as for
 #'   \code{\link{segmented_data_to_cnv_status}}; grch37 only). Without it,
 #'   copy number terms are never hit and rules using them aren't
@@ -166,6 +180,7 @@
 apply_hit_rules = function(maf_data,
                            these_samples_metadata,
                            genes = NULL,
+                           noncoding_maf = NULL,
                            seg_data = NULL,
                            sv_data = NULL,
                            hits = "all",
@@ -303,6 +318,30 @@ apply_hit_rules = function(maf_data,
       ann = as.data.frame(ann)
       hot = ann$driver %in% c(TRUE, "TRUE")
       mut_hot = unique(key(ann$Tumor_Sample_Barcode[hot], ann$Hugo_Symbol[hot]))
+    }
+  }
+
+  # curated non-coding driver regions (e.g. the NFKBIZ 3' UTR): regions whose classes are all non-coding. Mutations
+  # from noncoding_maf, else maf_data's non-coding rows; they count for MUT and MUT=HOTSPOT
+  if(any(c("MUT", "MUT=HOTSPOT") %in% all_terms)){
+    regions = get_driver_coordinates(genome_build)
+    regions = regions[regions$class == "region" & regions$Hugo_Symbol %in% names(alias_map), , drop = FALSE]
+    nc_cls = strsplit(as.character(regions$classes), "|", fixed = TRUE)
+    regions = regions[vapply(nc_cls, function(x) length(x) && !any(x %in% GAMBLR.helpers::vc_nonSynonymous), logical(1)), , drop = FALSE]
+    if(nrow(regions)){
+      regions$Hugo_Symbol = to_rule_gene(regions$Hugo_Symbol)
+      nc = as.data.frame(strip_genomic_classes(if(is.null(noncoding_maf)) maf_data else noncoding_maf))
+      nc = nc[nc$Tumor_Sample_Barcode %in% meta$sample_id &
+                !nc$Variant_Classification %in% GAMBLR.helpers::vc_nonSynonymous, , drop = FALSE]
+      chr = function(x) sub("^chr", "", as.character(x))
+      for(i in seq_len(nrow(regions))){
+        cls = strsplit(as.character(regions$classes[i]), "|", fixed = TRUE)[[1]]
+        inr = chr(nc$Chromosome) == chr(regions$chrom[i]) & nc$Start_Position >= regions$start[i] &
+          nc$Start_Position <= regions$end[i] & nc$Variant_Classification %in% cls
+        ks = unique(key(nc$Tumor_Sample_Barcode[inr], rep(regions$Hugo_Symbol[i], sum(inr))))
+        mut_any = union(mut_any, ks)
+        mut_hot = union(mut_hot, ks)
+      }
     }
   }
 
