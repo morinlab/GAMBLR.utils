@@ -10,7 +10,7 @@ segmented_data_to_cnv_status(
   these_samples_metadata,
   genome_build,
   value_scale = "log_ratio",
-  centering = "median",
+  centering = NULL,
   centering_autosomes_only = TRUE,
   single_thresh = NULL,
   high_thresh = NULL,
@@ -21,7 +21,14 @@ segmented_data_to_cnv_status(
   encoding = "level",
   output_format = "matrix",
   gene_labels = FALSE,
-  gene_separator = "~"
+  gene_separator = "~",
+  event_extent = "run",
+  gene_rule = "fraction",
+  homdel_max_cn = 0.5,
+  bridge_gaps = 1e+06,
+  min_gain_spike = 1e+05,
+  unadjusted = FALSE,
+  chunk_size = 500
 )
 }
 \arguments{
@@ -38,20 +45,48 @@ defines the samples returned. Samples without segments get no events.}
 \item{genome_build}{Genome build of \code{seg_data}. Only "grch37" (or "hg19")
 is currently supported.}
 
-\item{value_scale}{"log_ratio" (default) or "CN".}
+\item{value_scale}{"log_ratio" (default), "CN", or "auto": each sample
+on its own scale, with the settings \link{cnv_calling_settings} gives its copy
+number type -- absolute copy number (e.g. battenberg, PureCN, or gatk_cnv
+calibrated with \code{GAMBLR.results::get_cn_segments(calibrate = TRUE)}) on CN
+centred on the sample's dominant level, relative copy number on the log
+ratio centred on its median, with the thresholds of the scale. A
+classifier feature set's own conventions apply only when every row of
+\code{cnv_features} comes from that one set (e.g. \code{get_cnv_features(feature_set = "DLBClass")}: log ratios for all; "LymphGen_model": 0.5 and 1.5 on both
+scales); pooled tables (the core set, "all", or features built with
+\link{gene_cnv_features}) get the per-scale defaults. The type is read from a \code{cn_type} column, else
+from the pipeline (\code{cn_pipeline}, \code{pipeline} or \code{module}; see
+\link{cn_pipeline_types}); samples with neither are relative. \code{centering},
+\code{single_thresh}, \code{high_thresh}, \code{gene_rule} and \code{homdel_max_cn}, when
+given, override the settings for every sample. This is how GAMBLR's own
+functions (e.g. \link{apply_hit_rules}) call copy number, so use it to get the
+same calls.}
 
 \item{centering}{How each sample's genome-wide baseline is set before
 calling. All are computed internally from \code{seg_data} (after blacklist
 trimming), so nothing needs to be run beforehand:
 \itemize{
-\item "median" (default): the length-weighted median of the sample's
-values (log.ratio or CN, depending on \code{value_scale}).
-\item "mode": the sample's dominant CN level, from
-\link{segmented_data_to_ploidy_estimate} with \code{method = "mode"}. Requires
-\code{value_scale = "CN"}. Samples without an estimate use 2.
+\item "mode": the baseline used throughout GAMBLR
+(\link{segmented_data_to_cn_matrix} with \code{adjust_for_ploidy = TRUE},
+\link{center_segments}, \link{add_segment_baseline}): the mean copy number within
+the sample's dominant CN state, from \link{segmented_data_to_ploidy_estimate}
+with \code{method = "mode"}, or a \code{baseline_cn} of method "mode" already on
+the segments (e.g. from \code{GAMBLR.results::get_cn_segments}). With
+\code{value_scale = "log_ratio"}, the centre is the length-weighted mean log
+ratio of the sample's segments in that CN state (where the sample is
+neutral by CN), as in \link{center_segments}. Needs a CN column.
+\item "median": the length-weighted median of the sample's values
+(log.ratio or CN, depending on \code{value_scale}), as DLBClass centres.
 \item "none": no sample-specific baseline; values are relative to
 diploid (log.ratio 0 or CN 2).
-}}
+}
+Default NULL: "mode" when \code{seg_data} has copy number (a CN column),
+otherwise "median"; \code{output_format = "gsm"} uses "median", as DLBClass
+does. Samples without an estimate use diploid.
+Under "median" and "mode", samples whose segments all come from
+controlfreec (by a \code{module}, \code{cn_pipeline} or \code{pipeline} column) are
+centred on diploid instead: controlfreec doesn't report copy-neutral
+segments, so a baseline estimated from the rest would be wrong.}
 
 \item{centering_autosomes_only}{Use autosomes (1-22) only when computing
 the sample baseline, as every other GAMBLR baseline does. Default TRUE.
@@ -72,9 +107,15 @@ table in use. A feature is measured relative to an arm feature in the
 same table that contains it and has the same direction (e.g. a focal
 18q gain relative to the 18q gain arm feature). Adding an arm feature
 to a table therefore makes the focal features on that arm, in the same
-direction, relative to it. A non-empty \code{background_arm} overrides the
-rule for that row: an arm-type \code{region_name} forces that arm, and
-"none" forces the genome baseline.
+direction, relative to it. This keeps arm-level and focal features
+tabulated together from being nested (see \code{unadjusted} for the
+genome-relative values as well). In a table from a single feature set,
+a non-empty \code{background_arm} overrides the rule for that row (part of
+that set's recipe, e.g. LymphGen's genome-relative gene features): an
+arm-type \code{region_name} forces that arm, and "none" forces the genome
+baseline. In a pooled table (rows from several sets, such as the
+default core set or \code{feature_set = "all"}) the overrides are ignored
+and the rule applies to every row, with a message.
 \item "column": only the arms named in \code{background_arm}.
 \item "none": every feature is measured against the genome baseline.
 }}
@@ -112,6 +153,49 @@ name goes in an added label column. Default FALSE.}
 
 \item{gene_separator}{Separator between the region and the gene when
 \code{gene_labels = TRUE}. Default "~".}
+
+\item{event_extent}{How the length of a change is measured for features
+with a \code{max_event_length} (see Details): "run" (default; the change's run
+of neighbouring segments at the call's level) or "segment" (each segment
+on its own raw length, as LGenIC and LymphGen's training data).}
+
+\item{gene_rule}{How features with a \code{max_event_length} are called:
+"fraction" (default; the level reached by \code{min_fraction} of the feature,
+then \code{event_extent}) or "lymphgen" (one segment per feature, as
+LymphGen's training data; see Details).}
+
+\item{homdel_max_cn}{On the CN scale, the copy number at or below which a
+loss is level 2 (a homozygous deletion), whatever the sample's baseline;
+level 2 gains then need a change of \code{high_thresh} scaled by baseline / 2
+(e.g. 3 copies on a tetraploid baseline). Default 0.5. NULL (or NA) judges
+level 2 as a change of \code{high_thresh} from the baseline, as on the log ratio
+scale (where it always is), and as LymphGen's training data do: its
+homozygous deletions and amplifications are changes of at least 1.5 copies
+from the tumour's own baseline (e.g. 4 to 2 copies in a tetraploid tumour).}
+
+\item{bridge_gaps}{Gaps between neighbouring segments up to this length
+(bp) are bridged when both segments are at the same level, at the less
+extreme of their values, so a feature in the gap (e.g. a gene without
+capture targets) can be assessed. Default 1e6; 0 to leave gaps.}
+
+\item{min_gain_spike}{Isolated gain segments shorter than this (bp) are
+ignored: those more than \code{single_thresh} above both neighbours, whose
+values agree, e.g. single-bin spikes. Losses are always kept. Default 1e5;
+0 to keep every segment.}
+
+\item{unadjusted}{With \code{background = "auto"}, also return, for every
+feature measured relative to an arm in the table, the same feature measured
+against the genome baseline, named \verb{<feature>_unadjusted} (e.g.
+\code{TP53_loss_unadjusted} beside \code{TP53_loss} and \verb{17p_loss}). The arm-relative
+feature counts a change beyond the arm (not nested in the arm-level
+feature); the unadjusted one counts the region's change by any mechanism,
+arm-level included. Default FALSE. Not available with \code{output_format = "gsm"}.}
+
+\item{chunk_size}{With more samples than this, the samples are called in
+blocks of this many and the results combined, which gives the same result
+(each sample's calls depend only on its own segments) while keeping memory
+to that of one block, e.g. for thousands of samples and many features.
+Default 500; NULL calls every sample at once.}
 }
 \value{
 A data frame in the requested format. The "long" format is sorted
@@ -158,12 +242,34 @@ at that level; uncovered stretches between segments (e.g. liftOver
 gaps or the centromere) are stepped over without adding to the extent,
 so segments split by liftOver give the same result as the unsplit
 segment, while a segment at another level ends the change (as in
-LymphGen, which judges each segment by its own length). A level 2 call
+LymphGen, which judges each segment by its own length). With
+\code{event_extent = "segment"}, each overlapping segment is instead judged
+on its own raw length, as LGenIC and LymphGen's training data do: the
+call is the highest level among the overlapping segments no longer than
+\code{max_event_length}, so a broad change split into shorter segments
+counts in each of them. A level 2 call
 that is too long is checked again as level 1 using the level 1
 segments overlapping the feature, if any; a deeper focal change inside
 a broad one (e.g. a homozygous deletion in an arm-level loss) keeps its
 level. With
 \code{encoding = "value"}, the measured change is still reported.
+\item With \code{gene_rule = "lymphgen"}, features with a \code{max_event_length}
+are called as LymphGen's training data are (recovered exactly from the
+segment labels behind them): one segment decides each feature, and
+only segments no longer than \code{max_event_length} on their own raw
+length that overlap the feature at all count (\code{min_fraction} and
+\code{event_extent} don't apply). A level 2 segment (HOMDEL or AMP) beats
+a level 1 segment in either direction; among segments of the same
+level, the one overlapping the feature most decides. The feature gets
+that segment's level if it is in the feature's direction and 0
+otherwise, so a gene never has both a gain and a loss: a short loss
+inside a larger gain over the gene is not a loss. \code{min_coverage}
+still applies. With \code{encoding = "value"} the value is the deciding
+segment's change (positive for a gain, even for a loss feature it
+outweighs), and the "long" output gets a \code{rule_status} column:
+"called", "outweighed by opposite change", "event too long" (only
+longer changes in the feature's direction overlap it) or "below
+threshold" (NA for features without a \code{max_event_length}).
 }
 Overlaps are inclusive and coverage uses segment lengths clipped to each
 feature.

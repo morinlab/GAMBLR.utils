@@ -146,3 +146,21 @@ test_that("controlfreec samples get a baseline of 2 without the coverage check",
   expect_equal(unique(center_segments(cf)$CN), 3)
   expect_true(check_segments(seg)$coverage_ok[check_segments(seg)$ID == "cf"])
 })
+
+test_that("bundled controlfreec segments (cn_pipeline, no module) are centred on 2 by every method", {
+  cf = genome_seg("cf", cn_first = 3, cn_rest = 3)[1:6, ]   # sparse, gains only
+  cf$cn_pipeline = "controlfreec"
+  bb = genome_seg("bb", cn_first = 3, cn_rest = 4); bb$cn_pipeline = "battenberg"
+  seg = rbind(cf, bb); seg$log.ratio = log2(seg$CN / 2)
+  p = segmented_data_to_ploidy_estimate(seg, method = "mode")
+  expect_equal(p$ploidy[p$sample_id == "cf"], 2)
+  expect_equal(p$ploidy[p$sample_id == "bb"], 4)
+  # sample centring used by segmented_data_to_cnv_status and calculate_pga
+  expect_equal(unname(cnv_sample_baseline(seg, "CN", "mode")["cf"]), 2)
+  expect_equal(unname(cnv_sample_baseline(seg, "CN", "median")["cf"]), 2)
+  expect_equal(unname(cnv_sample_baseline(seg, "log_ratio", "median")["cf"]), 0)
+  expect_equal(unname(cnv_sample_baseline(seg, "CN", "mode")["bb"]), 4)
+  # the same with a module column (GAMBLR.results), which also reaches the mode route
+  seg$module = seg$cn_pipeline; seg$cn_pipeline = NULL
+  expect_equal(unname(cnv_sample_baseline(seg, "CN", "mode")["cf"]), 2)
+})

@@ -66,6 +66,9 @@ test_that("get_gene_tss gives one TSS per gene, within the gene", {
   expect_equal(get_gene_tss("H1-3")$tss, get_gene_tss("HIST1H1D")$tss)
   expect_equal(get_gene_tss("TSPOAP1")$tss, get_gene_tss("BZRAP1")$tss)
   expect_equal(get_gene_tss("TSPOAP1")$gene, "TSPOAP1")
+  # retired symbols alone (no valid SYMBOL key) in hg38
+  expect_equal(get_gene_tss(c("HIST1H1B", "HIST1H1D"), genome_build = "hg38")$tss,
+               get_gene_tss(c("H1-5", "H1-3"), genome_build = "hg38")$tss)
 })
 
 test_that("aSHM genes use their most mutated promoter", {

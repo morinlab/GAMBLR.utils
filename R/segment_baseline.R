@@ -94,7 +94,8 @@ check_segment_coverage = function(seg_data, genome_build = NULL, min_genome_cove
 #'     burden of gains and losses (conventional ploidy).
 #' }
 #' Samples whose segments all come from controlfreec (a `module` column of
-#' "controlfreec") get a baseline of 2 under every method, without the
+#' "controlfreec", or `cn_pipeline`/`pipeline` in bundled segments without
+#' `module`) get a baseline of 2 under every method, without the
 #' coverage check: controlfreec doesn't report copy-neutral segments, so
 #' most of the genome is missing and an estimate from the rest would be
 #' wrong.
@@ -174,11 +175,14 @@ add_segment_baseline = function(seg_data, method = "mode", genome_build = NULL,
 .fixed_baseline_modules = c(controlfreec = 2)
 
 # Fixed baselines, named by sample, for samples whose (real) segments all
-# come from a module in .fixed_baseline_modules
+# come from a module in .fixed_baseline_modules. The module is read from
+# `module` (GAMBLR.results), else `cn_pipeline` or `pipeline` (bundled
+# segments from GAMBLR.open/GAMBLR.data, which have no `module` column)
 .fixed_baselines = function(seg){
-  if(!"module" %in% colnames(seg) || nrow(seg) == 0) return(stats::setNames(numeric(0), character(0)))
+  col = intersect(c("module", "cn_pipeline", "pipeline"), colnames(seg))[1]
+  if(is.na(col) || nrow(seg) == 0) return(stats::setNames(numeric(0), character(0)))
   real = .real_segments(seg)
-  ids = as.character(seg$ID[real]); module = as.character(seg$module[real])
+  ids = as.character(seg$ID[real]); module = as.character(seg[[col]][real])
   only = tapply(module, ids, function(m) if(length(unique(m)) == 1) m[1] else NA_character_)
   only = only[!is.na(only) & only %in% names(.fixed_baseline_modules)]
   stats::setNames(as.numeric(.fixed_baseline_modules[only]), names(only))

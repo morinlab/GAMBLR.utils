@@ -56,7 +56,8 @@ baseline \code{adjust_for_ploidy} in \link{segmented_data_to_cn_matrix} uses.
 burden of gains and losses (conventional ploidy).
 }
 Samples whose segments all come from controlfreec (a \code{module} column of
-"controlfreec") get a baseline of 2 under every method, without the
+"controlfreec", or \code{cn_pipeline}/\code{pipeline} in bundled segments without
+\code{module}) get a baseline of 2 under every method, without the
 coverage check: controlfreec doesn't report copy-neutral segments, so
 most of the genome is missing and an estimate from the rest would be
 wrong.

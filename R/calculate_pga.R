@@ -18,12 +18,12 @@
 #' the regions measured, so each base counts at most once.
 #'
 #' A segment counts as altered when its value differs from the sample's
-#' baseline by at least `cutoff`. With `centering = "none"` (default) the
-#' baseline is diploid (log.ratio 0 or CN 2). With "median" or "mode", each
-#' sample is first centred on its own baseline, exactly as in
-#' [segmented_data_to_cnv_status], so that a sample whose whole genome is
-#' shifted (e.g. by ploidy or normalisation) isn't counted as altered
-#' throughout. Use the same centring as the CNV calls when using PGA as a
+#' baseline by at least `cutoff`. Each sample is first centred on its own
+#' baseline, exactly as in [segmented_data_to_cnv_status] (by default the
+#' GAMBLR "mode" baseline, see `centering`), so that a sample whose whole
+#' genome is shifted (e.g. by ploidy or normalisation) isn't counted as
+#' altered throughout. `centering = "none"` measures against diploid
+#' (log.ratio 0 or CN 2) instead. Use the same centring as the CNV calls when using PGA as a
 #' covariate for them (e.g. the burden in [pairwise_event_association]).
 #'
 #' @param this_seg Input data frame of seg file.
@@ -49,10 +49,11 @@
 #' @param value_scale "log_ratio" (default; uses the log.ratio column) or "CN"
 #'      (uses the CN column).
 #' @param centering Baseline each sample is centred on before calling
-#'      altered segments: "none" (default; diploid), "median" (the sample's
-#'      length-weighted median, as in [segmented_data_to_cnv_status]) or
-#'      "mode" (the dominant CN level from [segmented_data_to_ploidy_estimate];
-#'      requires `value_scale = "CN"`).
+#'      altered segments: "mode" (the GAMBLR baseline, as in
+#'      [segmented_data_to_cnv_status]; needs a CN column), "median" (the
+#'      sample's length-weighted median, as DLBClass centres) or "none"
+#'      (diploid). Default NULL: "mode" when `this_seg` has a CN column,
+#'      otherwise "median".
 #'
 #' @return A data frame with sample_id, PGA (the fraction of the genome
 #'      altered), PGA_gain and PGA_loss (the fractions gained and lost,
@@ -91,7 +92,7 @@ calculate_pga = function(this_seg,
                          exclude_centromeres = TRUE,
                          per_chromosome = FALSE,
                          value_scale = "log_ratio",
-                         centering = "none") {
+                         centering = NULL) {
   # check for required argument
   if (missing(this_seg) & missing (seg_path)) {
     stop("Please provide the data frame of seg file or path to the local seg.")
@@ -178,9 +179,18 @@ calculate_pga = function(this_seg,
   this_seg = this_seg[!is.na(this_seg[[value_col]]), , drop = FALSE]
 
   # centre each sample on its baseline, as segmented_data_to_cnv_status does
+  centre_segs = data.frame(ID = this_seg$sample, chrom = this_seg$chrom,
+                           start = this_seg$start, end = this_seg$end)
+  # copy number (the "mode" baseline is a CN state), a baseline already on the
+  # segments, placeholder flags and the caller column (so fixed-baseline
+  # callers, i.e. controlfreec, are centred on 2)
+  centering = .resolve_centering(centering, this_seg)
+  for(col in intersect(c("CN", "baseline_cn", "baseline_method", "dummy_segment",
+                         "module", "cn_pipeline", "pipeline"), colnames(this_seg))){
+    centre_segs[[col]] = this_seg[[col]]
+  }
   centre = .cnv_sample_centre(
-    data.frame(ID = this_seg$sample, chrom = this_seg$chrom,
-               start = this_seg$start, end = this_seg$end),
+    centre_segs,
     this_seg[[value_col]], this_seg$end - this_seg$start,
     value_scale, centering, autosomes_only = exclude_sex
   )

@@ -1,265 +1,310 @@
 classifier	classifier_feature	group	feature_order	feature	value	min_level	submodels
-DLBClass	SV.BCL6		1	BCL6_SV	3		
-DLBClass	DTX1		2	DTX1_nonsilent	2		
-DLBClass	DTX1		2	DTX1_silent	1		
-DLBClass	CD70		3	CD70_nonsilent	2		
-DLBClass	CD70		3	CD70_silent	1		
-DLBClass	TNFAIP3		4	TNFAIP3_nonsilent	2		
-DLBClass	TNFAIP3		4	TNFAIP3_silent	1		
-DLBClass	NOTCH2		5	NOTCH2_nonsilent	2		
-DLBClass	NOTCH2		5	NOTCH2_silent	1		
-DLBClass	BCL10		6	BCL10_nonsilent	2		
-DLBClass	BCL10		6	BCL10_silent	1		
-DLBClass	B2M		7	B2M_nonsilent	2		
-DLBClass	B2M		7	B2M_silent	1		
-DLBClass	CD58		8	CD58_nonsilent	2		
-DLBClass	CD58		8	CD58_silent	1		
-DLBClass	X5Q.AMP		9	5q_gain_DLBClass	level		
-DLBClass	FAS		10	FAS_nonsilent	2		
-DLBClass	FAS		10	FAS_silent	1		
-DLBClass	UBE2A		11	UBE2A_nonsilent	2		
-DLBClass	UBE2A		11	UBE2A_silent	1		
-DLBClass	ZEB2		12	ZEB2_nonsilent	2		
-DLBClass	ZEB2		12	ZEB2_silent	1		
-DLBClass	BCL7A		13	BCL7A_nonsilent	2		
-DLBClass	BCL7A		13	BCL7A_silent	1		
-DLBClass	TMEM30A		14	TMEM30A_nonsilent	2		
-DLBClass	TMEM30A		14	TMEM30A_silent	1		
-DLBClass	EBF1		15	EBF1_nonsilent	2		
-DLBClass	EBF1		15	EBF1_silent	1		
-DLBClass	GNAI2		16	GNAI2_nonsilent	2		
-DLBClass	GNAI2		16	GNAI2_silent	1		
-DLBClass	NFKBIE		17	NFKBIE_nonsilent	2		
-DLBClass	NFKBIE		17	NFKBIE_silent	1		
-DLBClass	BCL6		18	BCL6_nonsilent	2		
-DLBClass	BCL6		18	BCL6_silent	1		
-DLBClass	SPEN		19	SPEN_nonsilent	2		
-DLBClass	SPEN		19	SPEN_silent	1		
-DLBClass	CXCR4		20	CXCR4_nonsilent	2		
-DLBClass	CXCR4		20	CXCR4_silent	1		
-DLBClass	IKZF3		21	IKZF3_nonsilent	2		
-DLBClass	IKZF3		21	IKZF3_silent	1		
-DLBClass	MYD88.OTHER		22	MYD88_nonsilent_other	2		
-DLBClass	MYD88.OTHER		22	MYD88_silent	1		
-DLBClass	POU2F2		23	POU2F2_nonsilent	2		
-DLBClass	POU2F2		23	POU2F2_silent	1		
-DLBClass	TUBGCP5		24	TUBGCP5_nonsilent	2		
-DLBClass	TUBGCP5		24	TUBGCP5_silent	1		
-DLBClass	SMG7		25	SMG7_nonsilent	2		
-DLBClass	SMG7		25	SMG7_silent	1		
-DLBClass	CCDC27		26	CCDC27_nonsilent	2		
-DLBClass	CCDC27		26	CCDC27_silent	1		
-DLBClass	FADD		27	FADD_nonsilent	2		
-DLBClass	FADD		27	FADD_silent	1		
-DLBClass	RHOA		28	RHOA_nonsilent	2		
-DLBClass	RHOA		28	RHOA_silent	1		
-DLBClass	TNIP1		29	TNIP1_nonsilent	2		
-DLBClass	TNIP1		29	TNIP1_silent	1		
-DLBClass	X17P.DEL		30	17p_loss_DLBClass	level		
-DLBClass	TP53		31	TP53_nonsilent	2		
-DLBClass	TP53		31	TP53_silent	1		
-DLBClass	X15Q15.3.DEL		32	15q15.3_loss_DLBClass	level		
-DLBClass	X6Q.DEL		33	6q_loss_DLBClass	level		
-DLBClass	X1P36.32.DEL		34	1p36.32_loss_DLBClass	level		
-DLBClass	X1P36.11.DEL		35	1p36.11_loss_DLBClass	level		
-DLBClass	X11Q.AMP		36	11q_gain_DLBClass	level		
-DLBClass	X1P31.1.DEL		37	1p31.1_loss_DLBClass	level		
-DLBClass	X1P13.1.DEL		38	1p13.1_loss_DLBClass	level		
-DLBClass	X4Q21.22.DEL		39	4q21.22_loss_DLBClass	level		
-DLBClass	X14Q32.31.DEL		40	14q32.31_loss_DLBClass	level		
-DLBClass	X2P16.1.AMP		41	2p16.1_gain_DLBClass	level		
-DLBClass	X21Q.AMP		42	21q_gain_DLBClass	level		
-DLBClass	X4Q35.1.DEL		43	4q35.1_loss_DLBClass	level		
-DLBClass	X8Q24.22.AMP		44	8q24.22_gain_DLBClass	level		
-DLBClass	X9P21.3.DEL		45	9p21.3_loss_DLBClass	level		
-DLBClass	X9Q21.13.DEL		46	9q21.13_loss_DLBClass	level		
-DLBClass	X16Q12.1.DEL		47	16q12.1_loss_DLBClass	level		
-DLBClass	X2Q22.2.DEL		48	2q22.2_loss_DLBClass	level		
-DLBClass	X8Q12.1.DEL		49	8q12.1_loss_DLBClass	level		
-DLBClass	X5P.AMP		50	5p_gain_DLBClass	level		
-DLBClass	X19P13.2.DEL		51	19p13.2_loss_DLBClass	level		
-DLBClass	X13Q34.DEL		52	13q34_loss_DLBClass	level		
-DLBClass	X10Q23.31.DEL		53	10q23.31_loss_DLBClass	level		
-DLBClass	X12P13.2.DEL		54	12p13.2_loss_DLBClass	level		
-DLBClass	X3Q28.DEL		55	3q28_loss_DLBClass	level		
-DLBClass	X12P.AMP		56	12p_gain_DLBClass	level		
-DLBClass	X13Q14.2.DEL		57	13q14.2_loss_DLBClass	level		
-DLBClass	X18Q21.32.AMP		58	18q21.32_gain_DLBClass	level		
-DLBClass	X1Q42.12.DEL		59	1q42.12_loss_DLBClass	level		
-DLBClass	X18Q23.DEL		60	18q23_loss_DLBClass	level		
-DLBClass	X7Q22.1.AMP		61	7q22.1_gain_DLBClass	level		
-DLBClass	X3P21.31.DEL		62	3p21.31_loss_DLBClass	level		
-DLBClass	X11P.AMP		63	11p_gain_DLBClass	level		
-DLBClass	X7P.AMP		64	7p_gain_DLBClass	level		
-DLBClass	X19P13.3.DEL		65	19p13.3_loss_DLBClass	level		
-DLBClass	X6P.AMP		66	6p_gain_DLBClass	level		
-DLBClass	X17Q24.3.AMP		67	17q24.3_gain_DLBClass	level		
-DLBClass	X13Q.AMP		68	13q_gain_DLBClass	level		
-DLBClass	X3Q28.AMP		69	3q28_gain_DLBClass	level		
-DLBClass	X9P24.1.AMP		70	9p24.1_gain_DLBClass	level		
-DLBClass	X19Q13.32.DEL		71	19q13.32_loss_DLBClass	level		
-DLBClass	EP300		72	EP300_nonsilent	2		
-DLBClass	EP300		72	EP300_silent	1		
-DLBClass	X11Q23.3.AMP		73	11q23.3_gain_DLBClass	level		
-DLBClass	X7Q.AMP		74	7q_gain_DLBClass	level		
-DLBClass	ZNF423		75	ZNF423_nonsilent	2		
-DLBClass	ZNF423		75	ZNF423_silent	1		
-DLBClass	X12Q.AMP		76	12q_gain_DLBClass	level		
-DLBClass	X1Q.AMP		77	1q_gain_DLBClass	level		
-DLBClass	X17Q25.1.DEL		78	17q25.1_loss_DLBClass	level		
-DLBClass	X6P21.1.AMP		79	6p21.1_gain_DLBClass	level		
-DLBClass	X1Q23.3.AMP		80	1q23.3_gain_DLBClass	level		
-DLBClass	X9Q.AMP		81	9q_gain_DLBClass	level		
-DLBClass	SV.BCL2		82	BCL2_SV	3		
-DLBClass	BCL2		83	BCL2_nonsilent	2		
-DLBClass	BCL2		83	BCL2_silent	1		
-DLBClass	CREBBP		84	CREBBP_nonsilent	2		
-DLBClass	CREBBP		84	CREBBP_silent	1		
-DLBClass	TNFRSF14		85	TNFRSF14_nonsilent	2		
-DLBClass	TNFRSF14		85	TNFRSF14_silent	1		
-DLBClass	EZH2		86	EZH2_nonsilent	2		
-DLBClass	EZH2		86	EZH2_silent	1		
-DLBClass	HVCN1		87	HVCN1_nonsilent	2		
-DLBClass	HVCN1		87	HVCN1_silent	1		
-DLBClass	KMT2D		88	KMT2D_nonsilent	2		
-DLBClass	KMT2D		88	KMT2D_silent	1		
-DLBClass	IRF8		89	IRF8_nonsilent	2		
-DLBClass	IRF8		89	IRF8_silent	1		
-DLBClass	GNA13		90	GNA13_nonsilent	2		
-DLBClass	GNA13		90	GNA13_silent	1		
-DLBClass	MAP2K1		91	MAP2K1_nonsilent	2		
-DLBClass	MAP2K1		91	MAP2K1_silent	1		
-DLBClass	SV.MYC		92	MYC_SV	3		
-DLBClass	SOCS1		93	SOCS1_nonsilent	2		
-DLBClass	SOCS1		93	SOCS1_silent	1		
-DLBClass	PTEN		94	PTEN_nonsilent	2		
-DLBClass	PTEN		94	PTEN_silent	1		
-DLBClass	MEF2C		95	MEF2C_nonsilent	2		
-DLBClass	MEF2C		95	MEF2C_silent	1		
-DLBClass	MEF2B		96	MEF2B_nonsilent	2		
-DLBClass	MEF2B		96	MEF2B_silent	1		
-DLBClass	EEF1A1		97	EEF1A1_nonsilent	2		
-DLBClass	EEF1A1		97	EEF1A1_silent	1		
-DLBClass	POU2AF1		98	POU2AF1_nonsilent	2		
-DLBClass	POU2AF1		98	POU2AF1_silent	1		
-DLBClass	HIST1H1E		99	HIST1H1E_nonsilent	2		
-DLBClass	HIST1H1E		99	HIST1H1E_silent	1		
-DLBClass	SGK1		100	SGK1_nonsilent	2		
-DLBClass	SGK1		100	SGK1_silent	1		
-DLBClass	DUSP2		101	DUSP2_nonsilent	2		
-DLBClass	DUSP2		101	DUSP2_silent	1		
-DLBClass	LTB		102	LTB_nonsilent	2		
-DLBClass	LTB		102	LTB_silent	1		
-DLBClass	KLHL6		103	KLHL6_nonsilent	2		
-DLBClass	KLHL6		103	KLHL6_silent	1		
-DLBClass	ZFP36L1		104	ZFP36L1_nonsilent	2		
-DLBClass	ZFP36L1		104	ZFP36L1_silent	1		
-DLBClass	HIST1H2BC		105	HIST1H2BC_nonsilent	2		
-DLBClass	HIST1H2BC		105	HIST1H2BC_silent	1		
-DLBClass	CD83		106	CD83_nonsilent	2		
-DLBClass	CD83		106	CD83_silent	1		
-DLBClass	NFKBIA		107	NFKBIA_nonsilent	2		
-DLBClass	NFKBIA		107	NFKBIA_silent	1		
-DLBClass	TET2		108	TET2_nonsilent	2		
-DLBClass	TET2		108	TET2_silent	1		
-DLBClass	BRAF		109	BRAF_nonsilent	2		
-DLBClass	BRAF		109	BRAF_silent	1		
-DLBClass	HIST1H1C		110	HIST1H1C_nonsilent	2		
-DLBClass	HIST1H1C		110	HIST1H1C_silent	1		
-DLBClass	PTPN6		111	PTPN6_nonsilent	2		
-DLBClass	PTPN6		111	PTPN6_silent	1		
-DLBClass	YY1		112	YY1_nonsilent	2		
-DLBClass	YY1		112	YY1_silent	1		
-DLBClass	CRIP1		113	CRIP1_nonsilent	2		
-DLBClass	CRIP1		113	CRIP1_silent	1		
-DLBClass	RAC2		114	RAC2_nonsilent	2		
-DLBClass	RAC2		114	RAC2_silent	1		
-DLBClass	HIST1H1B		115	HIST1H1B_nonsilent	2		
-DLBClass	HIST1H1B		115	HIST1H1B_silent	1		
-DLBClass	HIST1H2AM		116	HIST1H2AM_nonsilent	2		
-DLBClass	HIST1H2AM		116	HIST1H2AM_silent	1		
-DLBClass	STAT3		117	STAT3_nonsilent	2		
-DLBClass	STAT3		117	STAT3_silent	1		
-DLBClass	HIST1H1D		118	HIST1H1D_nonsilent	2		
-DLBClass	HIST1H1D		118	HIST1H1D_silent	1		
-DLBClass	ACTB		119	ACTB_nonsilent	2		
-DLBClass	ACTB		119	ACTB_silent	1		
-DLBClass	SESN3		120	SESN3_nonsilent	2		
-DLBClass	SESN3		120	SESN3_silent	1		
-DLBClass	PABPC1		121	PABPC1_nonsilent	2		
-DLBClass	PABPC1		121	PABPC1_silent	1		
-DLBClass	KRAS		122	KRAS_nonsilent	2		
-DLBClass	KRAS		122	KRAS_silent	1		
-DLBClass	HIST1H2AC		123	HIST1H2AC_nonsilent	2		
-DLBClass	HIST1H2AC		123	HIST1H2AC_silent	1		
-DLBClass	CD274		124	CD274_nonsilent	2		
-DLBClass	CD274		124	CD274_silent	1		
-DLBClass	METAP1D		125	METAP1D_nonsilent	2		
-DLBClass	METAP1D		125	METAP1D_silent	1		
-DLBClass	X18Q.AMP		126	18q_gain_DLBClass	level		
-DLBClass	PIM1		127	PIM1_nonsilent	2		
-DLBClass	PIM1		127	PIM1_silent	1		
-DLBClass	X3Q.AMP		128	3q_gain_DLBClass	level		
-DLBClass	MYD88		129	MYD88_nonsilent	2		
-DLBClass	MYD88		129	MYD88_silent	1		
-DLBClass	X3P.AMP		130	3p_gain_DLBClass	level		
-DLBClass	BTG1		131	BTG1_nonsilent	2		
-DLBClass	BTG1		131	BTG1_silent	1		
-DLBClass	CD79B		132	CD79B_nonsilent	2		
-DLBClass	CD79B		132	CD79B_silent	1		
-DLBClass	MYD88.L265P		133	MYD88_L265P	2		
-DLBClass	X18P.AMP		134	18p_gain_DLBClass	level		
-DLBClass	IGLL5		135	IGLL5_nonsilent	2		
-DLBClass	IGLL5		135	IGLL5_silent	1		
-DLBClass	X19Q.AMP		136	19q_gain_DLBClass	level		
-DLBClass	ETV6		137	ETV6_nonsilent	2		
-DLBClass	ETV6		137	ETV6_silent	1		
-DLBClass	TBL1XR1		138	TBL1XR1_nonsilent	2		
-DLBClass	TBL1XR1		138	TBL1XR1_silent	1		
-DLBClass	BTG2		139	BTG2_nonsilent	2		
-DLBClass	BTG2		139	BTG2_silent	1		
-DLBClass	X19Q13.42.AMP		140	19q13.42_gain_DLBClass	level		
-DLBClass	TMSB4X		141	TMSB4X_nonsilent	2		
-DLBClass	TMSB4X		141	TMSB4X_silent	1		
-DLBClass	X6Q21.DEL		142	6q21_loss_DLBClass	level		
-DLBClass	PRDM1		143	PRDM1_nonsilent	2		
-DLBClass	PRDM1		143	PRDM1_silent	1		
-DLBClass	GRHPR		144	GRHPR_nonsilent	2		
-DLBClass	GRHPR		144	GRHPR_silent	1		
-DLBClass	HLA.B		145	HLA-B_nonsilent	2		
-DLBClass	HLA.B		145	HLA-B_silent	1		
-DLBClass	CARD11		146	CARD11_nonsilent	2		
-DLBClass	CARD11		146	CARD11_silent	1		
-DLBClass	HLA.A		147	HLA-A_nonsilent	2		
-DLBClass	HLA.A		147	HLA-A_silent	1		
-DLBClass	IRF2BP2		148	IRF2BP2_nonsilent	2		
-DLBClass	IRF2BP2		148	IRF2BP2_silent	1		
-DLBClass	OSBPL10		149	OSBPL10_nonsilent	2		
-DLBClass	OSBPL10		149	OSBPL10_silent	1		
-DLBClass	TOX		150	TOX_nonsilent	2		
-DLBClass	TOX		150	TOX_silent	1		
-DLBClass	HLA.C		151	HLA-C_nonsilent	2		
-DLBClass	HLA.C		151	HLA-C_silent	1		
-DLBClass	PIM2		152	PIM2_nonsilent	2		
-DLBClass	PIM2		152	PIM2_silent	1		
-DLBClass	X18Q22.2.AMP		153	18q22.2_gain_DLBClass	level		
-DLBClass	X6Q14.1.DEL		154	6q14.1_loss_DLBClass	level		
-DLBClass	SF3B1		155	SF3B1_nonsilent	2		
-DLBClass	SF3B1		155	SF3B1_silent	1		
-DLBClass	ZC3H12A		156	ZC3H12A_nonsilent	2		
-DLBClass	ZC3H12A		156	ZC3H12A_silent	1		
-DLBClass	ATP2A2		157	ATP2A2_nonsilent	2		
-DLBClass	ATP2A2		157	ATP2A2_silent	1		
-DLBClass	X6P21.33.DEL		158	6p21.33_loss_DLBClass	level		
-DLBClass	X1Q32.1.AMP		159	1q32.1_gain_DLBClass	level		
-DLBClass	BCL11A		160	BCL11A_nonsilent	2		
-DLBClass	BCL11A		160	BCL11A_silent	1		
-DLBClass	IRF4		161	IRF4_nonsilent	2		
-DLBClass	IRF4		161	IRF4_silent	1		
-DLBClass	LYN		162	LYN_nonsilent	2		
-DLBClass	LYN		162	LYN_silent	1		
-DLBClass	ETS1		163	ETS1_nonsilent	2		
-DLBClass	ETS1		163	ETS1_silent	1		
+DLBClass	SV.BCL6	C1	1	BCL6_SV	3		
+DLBClass	DTX1	C1	2	DTX1_nonsilent	2		
+DLBClass	DTX1	C1	2	DTX1_silent	1		
+DLBClass	CD70	C1	3	CD70_nonsilent	2		
+DLBClass	CD70	C1	3	CD70_silent	1		
+DLBClass	TNFAIP3	C1	4	TNFAIP3_nonsilent	2		
+DLBClass	TNFAIP3	C1	4	TNFAIP3_silent	1		
+DLBClass	NOTCH2	C1	5	NOTCH2_nonsilent	2		
+DLBClass	NOTCH2	C1	5	NOTCH2_silent	1		
+DLBClass	BCL10	C1	6	BCL10_nonsilent	2		
+DLBClass	BCL10	C1	6	BCL10_silent	1		
+DLBClass	B2M	C1	7	B2M_nonsilent	2		
+DLBClass	B2M	C1	7	B2M_silent	1		
+DLBClass	CD58	C1	8	CD58_nonsilent	2		
+DLBClass	CD58	C1	8	CD58_silent	1		
+DLBClass	FAS	C1	10	FAS_nonsilent	2		
+DLBClass	FAS	C1	10	FAS_silent	1		
+DLBClass	UBE2A	C1	11	UBE2A_nonsilent	2		
+DLBClass	UBE2A	C1	11	UBE2A_silent	1		
+DLBClass	ZEB2	C1	12	ZEB2_nonsilent	2		
+DLBClass	ZEB2	C1	12	ZEB2_silent	1		
+DLBClass	BCL7A	C1	13	BCL7A_nonsilent	2		
+DLBClass	BCL7A	C1	13	BCL7A_silent	1		
+DLBClass	TMEM30A	C1	14	TMEM30A_nonsilent	2		
+DLBClass	TMEM30A	C1	14	TMEM30A_silent	1		
+DLBClass	EBF1	C1	15	EBF1_nonsilent	2		
+DLBClass	EBF1	C1	15	EBF1_silent	1		
+DLBClass	GNAI2	C1	16	GNAI2_nonsilent	2		
+DLBClass	GNAI2	C1	16	GNAI2_silent	1		
+DLBClass	GNAI2	C3	16	GNAI2_nonsilent	2		
+DLBClass	GNAI2	C3	16	GNAI2_silent	1		
+DLBClass	NFKBIE	C1	17	NFKBIE_nonsilent	2		
+DLBClass	NFKBIE	C1	17	NFKBIE_silent	1		
+DLBClass	BCL6	C1	18	BCL6_nonsilent	2		
+DLBClass	BCL6	C1	18	BCL6_silent	1		
+DLBClass	SPEN	C1	19	SPEN_nonsilent	2		
+DLBClass	SPEN	C1	19	SPEN_silent	1		
+DLBClass	CXCR4	C1	20	CXCR4_nonsilent	2		
+DLBClass	CXCR4	C1	20	CXCR4_silent	1		
+DLBClass	CXCR4	C4	20	CXCR4_nonsilent	2		
+DLBClass	CXCR4	C4	20	CXCR4_silent	1		
+DLBClass	IKZF3	C1	21	IKZF3_nonsilent	2		
+DLBClass	IKZF3	C1	21	IKZF3_silent	1		
+DLBClass	IKZF3	C5	21	IKZF3_nonsilent	2		
+DLBClass	IKZF3	C5	21	IKZF3_silent	1		
+DLBClass	MYD88.OTHER	C1	22	MYD88_nonsilent_other	2		
+DLBClass	MYD88.OTHER	C1	22	MYD88_silent	1		
+DLBClass	POU2F2	C1	23	POU2F2_nonsilent	2		
+DLBClass	POU2F2	C1	23	POU2F2_silent	1		
+DLBClass	POU2F2	C5	23	POU2F2_nonsilent	2		
+DLBClass	POU2F2	C5	23	POU2F2_silent	1		
+DLBClass	TUBGCP5	C1	24	TUBGCP5_nonsilent	2		
+DLBClass	TUBGCP5	C1	24	TUBGCP5_silent	1		
+DLBClass	SMG7	C1	25	SMG7_nonsilent	2		
+DLBClass	SMG7	C1	25	SMG7_silent	1		
+DLBClass	CCDC27	C1	26	CCDC27_nonsilent	2		
+DLBClass	CCDC27	C1	26	CCDC27_silent	1		
+DLBClass	CCDC27	C5	26	CCDC27_nonsilent	2		
+DLBClass	CCDC27	C5	26	CCDC27_silent	1		
+DLBClass	FADD	C1	27	FADD_nonsilent	2		
+DLBClass	FADD	C1	27	FADD_silent	1		
+DLBClass	RHOA	C1	28	RHOA_nonsilent	2		
+DLBClass	RHOA	C1	28	RHOA_silent	1		
+DLBClass	TNIP1	C1	29	TNIP1_nonsilent	2		
+DLBClass	TNIP1	C1	29	TNIP1_silent	1		
+DLBClass	X17P.DEL	C2	30	17p_loss_DLBClass	level		
+DLBClass	TP53	C2	31	TP53_nonsilent	2		
+DLBClass	TP53	C2	31	TP53_silent	1		
+DLBClass	X15Q15.3.DEL	C2	32	15q15.3_loss_DLBClass	level		
+DLBClass	X6Q.DEL	C2	33	6q_loss_DLBClass	level		
+DLBClass	X1P36.32.DEL	C2	34	1p36.32_loss_DLBClass	level		
+DLBClass	X1P36.11.DEL	C2	35	1p36.11_loss_DLBClass	level		
+DLBClass	X11Q.AMP	C2	36	11q_gain_DLBClass	level		
+DLBClass	X1P31.1.DEL	C2	37	1p31.1_loss_DLBClass	level		
+DLBClass	X1P13.1.DEL	C2	38	1p13.1_loss_DLBClass	level		
+DLBClass	X4Q21.22.DEL	C2	39	4q21.22_loss_DLBClass	level		
+DLBClass	X14Q32.31.DEL	C2	40	14q32.31_loss_DLBClass	level		
+DLBClass	X2P16.1.AMP	C2	41	2p16.1_gain_DLBClass	level		
+DLBClass	X21Q.AMP	C2	42	21q_gain_DLBClass	level		
+DLBClass	X8Q24.22.AMP	C2	44	8q24.22_gain_DLBClass	level		
+DLBClass	X9P21.3.DEL	C2	45	9p21.3_loss_DLBClass	level		
+DLBClass	X9P21.3.DEL	C5	45	9p21.3_loss_DLBClass	level		
+DLBClass	X16Q12.1.DEL	C2	47	16q12.1_loss_DLBClass	level		
+DLBClass	X2Q22.2.DEL	C2	48	2q22.2_loss_DLBClass	level		
+DLBClass	X8Q12.1.DEL	C2	49	8q12.1_loss_DLBClass	level		
+DLBClass	X8Q12.1.DEL	C5	49	8q12.1_loss_DLBClass	level		
+DLBClass	X5P.AMP	C1	50	5p_gain_DLBClass	level		
+DLBClass	X5P.AMP	C2	50	5p_gain_DLBClass	level		
+DLBClass	X19P13.2.DEL	C2	51	19p13.2_loss_DLBClass	level		
+DLBClass	X19P13.2.DEL	C5	51	19p13.2_loss_DLBClass	level		
+DLBClass	X13Q34.DEL	C2	52	13q34_loss_DLBClass	level		
+DLBClass	X10Q23.31.DEL	C2	53	10q23.31_loss_DLBClass	level		
+DLBClass	X10Q23.31.DEL	C3	53	10q23.31_loss_DLBClass	level		
+DLBClass	X12P13.2.DEL	C2	54	12p13.2_loss_DLBClass	level		
+DLBClass	X3Q28.DEL	C1	55	3q28_loss_DLBClass	level		
+DLBClass	X3Q28.DEL	C2	55	3q28_loss_DLBClass	level		
+DLBClass	X12P.AMP	C2	56	12p_gain_DLBClass	level		
+DLBClass	X13Q14.2.DEL	C2	57	13q14.2_loss_DLBClass	level		
+DLBClass	X13Q14.2.DEL	C3	57	13q14.2_loss_DLBClass	level		
+DLBClass	X18Q21.32.AMP	C2	58	18q21.32_gain_DLBClass	level		
+DLBClass	X18Q21.32.AMP	C5	58	18q21.32_gain_DLBClass	level		
+DLBClass	X1Q42.12.DEL	C2	59	1q42.12_loss_DLBClass	level		
+DLBClass	X1Q42.12.DEL	C5	59	1q42.12_loss_DLBClass	level		
+DLBClass	X18Q23.DEL	C2	60	18q23_loss_DLBClass	level		
+DLBClass	X7Q22.1.AMP	C2	61	7q22.1_gain_DLBClass	level		
+DLBClass	X3P21.31.DEL	C2	62	3p21.31_loss_DLBClass	level		
+DLBClass	X11P.AMP	C2	63	11p_gain_DLBClass	level		
+DLBClass	X7P.AMP	C2	64	7p_gain_DLBClass	level		
+DLBClass	X19P13.3.DEL	C2	65	19p13.3_loss_DLBClass	level		
+DLBClass	X6P.AMP	C2	66	6p_gain_DLBClass	level		
+DLBClass	X17Q24.3.AMP	C2	67	17q24.3_gain_DLBClass	level		
+DLBClass	X13Q.AMP	C2	68	13q_gain_DLBClass	level		
+DLBClass	X3Q28.AMP	C2	69	3q28_gain_DLBClass	level		
+DLBClass	X9P24.1.AMP	C2	70	9p24.1_gain_DLBClass	level		
+DLBClass	X19Q13.32.DEL	C2	71	19q13.32_loss_DLBClass	level		
+DLBClass	EP300	C2	72	EP300_nonsilent	2		
+DLBClass	EP300	C2	72	EP300_silent	1		
+DLBClass	EP300	C3	72	EP300_nonsilent	2		
+DLBClass	EP300	C3	72	EP300_silent	1		
+DLBClass	X11Q23.3.AMP	C2	73	11q23.3_gain_DLBClass	level		
+DLBClass	X7Q.AMP	C2	74	7q_gain_DLBClass	level		
+DLBClass	ZNF423	C2	75	ZNF423_nonsilent	2		
+DLBClass	ZNF423	C2	75	ZNF423_silent	1		
+DLBClass	X12Q.AMP	C2	76	12q_gain_DLBClass	level		
+DLBClass	X12Q.AMP	C3	76	12q_gain_DLBClass	level		
+DLBClass	X17Q25.1.DEL	C2	78	17q25.1_loss_DLBClass	level		
+DLBClass	X6P21.1.AMP	C2	79	6p21.1_gain_DLBClass	level		
+DLBClass	X9Q.AMP	C2	81	9q_gain_DLBClass	level		
+DLBClass	SV.BCL2	C3	82	BCL2_SV	3		
+DLBClass	BCL2	C3	83	BCL2_nonsilent	2		
+DLBClass	BCL2	C3	83	BCL2_silent	1		
+DLBClass	CREBBP	C3	84	CREBBP_nonsilent	2		
+DLBClass	CREBBP	C3	84	CREBBP_silent	1		
+DLBClass	TNFRSF14	C3	85	TNFRSF14_nonsilent	2		
+DLBClass	TNFRSF14	C3	85	TNFRSF14_silent	1		
+DLBClass	EZH2	C3	86	EZH2_nonsilent	2		
+DLBClass	EZH2	C3	86	EZH2_silent	1		
+DLBClass	HVCN1	C3	87	HVCN1_nonsilent	2		
+DLBClass	HVCN1	C3	87	HVCN1_silent	1		
+DLBClass	KMT2D	C3	88	KMT2D_nonsilent	2		
+DLBClass	KMT2D	C3	88	KMT2D_silent	1		
+DLBClass	IRF8	C3	89	IRF8_nonsilent	2		
+DLBClass	IRF8	C3	89	IRF8_silent	1		
+DLBClass	GNA13	C3	90	GNA13_nonsilent	2		
+DLBClass	GNA13	C3	90	GNA13_silent	1		
+DLBClass	MAP2K1	C3	91	MAP2K1_nonsilent	2		
+DLBClass	MAP2K1	C3	91	MAP2K1_silent	1		
+DLBClass	SV.MYC	C3	92	MYC_SV	3		
+DLBClass	SOCS1	C3	93	SOCS1_nonsilent	2		
+DLBClass	SOCS1	C3	93	SOCS1_silent	1		
+DLBClass	SOCS1	C4	93	SOCS1_nonsilent	2		
+DLBClass	SOCS1	C4	93	SOCS1_silent	1		
+DLBClass	PTEN	C3	94	PTEN_nonsilent	2		
+DLBClass	PTEN	C3	94	PTEN_silent	1		
+DLBClass	PTEN	C4	94	PTEN_nonsilent	2		
+DLBClass	PTEN	C4	94	PTEN_silent	1		
+DLBClass	MEF2C	C3	95	MEF2C_nonsilent	2		
+DLBClass	MEF2C	C3	95	MEF2C_silent	1		
+DLBClass	MEF2C	C4	95	MEF2C_nonsilent	2		
+DLBClass	MEF2C	C4	95	MEF2C_silent	1		
+DLBClass	MEF2B	C3	96	MEF2B_nonsilent	2		
+DLBClass	MEF2B	C3	96	MEF2B_silent	1		
+DLBClass	EEF1A1	C3	97	EEF1A1_nonsilent	2		
+DLBClass	EEF1A1	C3	97	EEF1A1_silent	1		
+DLBClass	POU2AF1	C3	98	POU2AF1_nonsilent	2		
+DLBClass	POU2AF1	C3	98	POU2AF1_silent	1		
+DLBClass	HIST1H1E	C4	99	HIST1H1E_nonsilent	2		
+DLBClass	HIST1H1E	C4	99	HIST1H1E_silent	1		
+DLBClass	SGK1	C4	100	SGK1_nonsilent	2		
+DLBClass	SGK1	C4	100	SGK1_silent	1		
+DLBClass	DUSP2	C4	101	DUSP2_nonsilent	2		
+DLBClass	DUSP2	C4	101	DUSP2_silent	1		
+DLBClass	LTB	C4	102	LTB_nonsilent	2		
+DLBClass	LTB	C4	102	LTB_silent	1		
+DLBClass	KLHL6	C4	103	KLHL6_nonsilent	2		
+DLBClass	KLHL6	C4	103	KLHL6_silent	1		
+DLBClass	ZFP36L1	C4	104	ZFP36L1_nonsilent	2		
+DLBClass	ZFP36L1	C4	104	ZFP36L1_silent	1		
+DLBClass	ZFP36L1	C5	104	ZFP36L1_nonsilent	2		
+DLBClass	ZFP36L1	C5	104	ZFP36L1_silent	1		
+DLBClass	HIST1H2BC	C4	105	HIST1H2BC_nonsilent	2		
+DLBClass	HIST1H2BC	C4	105	HIST1H2BC_silent	1		
+DLBClass	CD83	C4	106	CD83_nonsilent	2		
+DLBClass	CD83	C4	106	CD83_silent	1		
+DLBClass	NFKBIA	C4	107	NFKBIA_nonsilent	2		
+DLBClass	NFKBIA	C4	107	NFKBIA_silent	1		
+DLBClass	TET2	C4	108	TET2_nonsilent	2		
+DLBClass	TET2	C4	108	TET2_silent	1		
+DLBClass	BRAF	C4	109	BRAF_nonsilent	2		
+DLBClass	BRAF	C4	109	BRAF_silent	1		
+DLBClass	HIST1H1C	C4	110	HIST1H1C_nonsilent	2		
+DLBClass	HIST1H1C	C4	110	HIST1H1C_silent	1		
+DLBClass	PTPN6	C4	111	PTPN6_nonsilent	2		
+DLBClass	PTPN6	C4	111	PTPN6_silent	1		
+DLBClass	YY1	C4	112	YY1_nonsilent	2		
+DLBClass	YY1	C4	112	YY1_silent	1		
+DLBClass	CRIP1	C4	113	CRIP1_nonsilent	2		
+DLBClass	CRIP1	C4	113	CRIP1_silent	1		
+DLBClass	RAC2	C3	114	RAC2_nonsilent	2		
+DLBClass	RAC2	C3	114	RAC2_silent	1		
+DLBClass	RAC2	C4	114	RAC2_nonsilent	2		
+DLBClass	RAC2	C4	114	RAC2_silent	1		
+DLBClass	HIST1H1B	C4	115	HIST1H1B_nonsilent	2		
+DLBClass	HIST1H1B	C4	115	HIST1H1B_silent	1		
+DLBClass	HIST1H2AM	C4	116	HIST1H2AM_nonsilent	2		
+DLBClass	HIST1H2AM	C4	116	HIST1H2AM_silent	1		
+DLBClass	STAT3	C4	117	STAT3_nonsilent	2		
+DLBClass	STAT3	C4	117	STAT3_silent	1		
+DLBClass	HIST1H1D	C4	118	HIST1H1D_nonsilent	2		
+DLBClass	HIST1H1D	C4	118	HIST1H1D_silent	1		
+DLBClass	ACTB	C4	119	ACTB_nonsilent	2		
+DLBClass	ACTB	C4	119	ACTB_silent	1		
+DLBClass	SESN3	C4	120	SESN3_nonsilent	2		
+DLBClass	SESN3	C4	120	SESN3_silent	1		
+DLBClass	PABPC1	C4	121	PABPC1_nonsilent	2		
+DLBClass	PABPC1	C4	121	PABPC1_silent	1		
+DLBClass	KRAS	C4	122	KRAS_nonsilent	2		
+DLBClass	KRAS	C4	122	KRAS_silent	1		
+DLBClass	HIST1H2AC	C4	123	HIST1H2AC_nonsilent	2		
+DLBClass	HIST1H2AC	C4	123	HIST1H2AC_silent	1		
+DLBClass	CD274	C2	124	CD274_nonsilent	2		
+DLBClass	CD274	C2	124	CD274_silent	1		
+DLBClass	CD274	C4	124	CD274_nonsilent	2		
+DLBClass	CD274	C4	124	CD274_silent	1		
+DLBClass	METAP1D	C4	125	METAP1D_nonsilent	2		
+DLBClass	METAP1D	C4	125	METAP1D_silent	1		
+DLBClass	METAP1D	C5	125	METAP1D_nonsilent	2		
+DLBClass	METAP1D	C5	125	METAP1D_silent	1		
+DLBClass	X18Q.AMP	C5	126	18q_gain_DLBClass	level		
+DLBClass	PIM1	C5	127	PIM1_nonsilent	2		
+DLBClass	PIM1	C5	127	PIM1_silent	1		
+DLBClass	X3Q.AMP	C2	128	3q_gain_DLBClass	level		
+DLBClass	X3Q.AMP	C5	128	3q_gain_DLBClass	level		
+DLBClass	MYD88	C5	129	MYD88_nonsilent	2		
+DLBClass	MYD88	C5	129	MYD88_silent	1		
+DLBClass	X3P.AMP	C2	130	3p_gain_DLBClass	level		
+DLBClass	X3P.AMP	C5	130	3p_gain_DLBClass	level		
+DLBClass	BTG1	C5	131	BTG1_nonsilent	2		
+DLBClass	BTG1	C5	131	BTG1_silent	1		
+DLBClass	CD79B	C5	132	CD79B_nonsilent	2		
+DLBClass	CD79B	C5	132	CD79B_silent	1		
+DLBClass	MYD88.L265P	C5	133	MYD88_L265P	2		
+DLBClass	X18P.AMP	C2	134	18p_gain_DLBClass	level		
+DLBClass	X18P.AMP	C5	134	18p_gain_DLBClass	level		
+DLBClass	IGLL5	C5	135	IGLL5_nonsilent	2		
+DLBClass	IGLL5	C5	135	IGLL5_silent	1		
+DLBClass	X19Q.AMP	C2	136	19q_gain_DLBClass	level		
+DLBClass	X19Q.AMP	C5	136	19q_gain_DLBClass	level		
+DLBClass	ETV6	C5	137	ETV6_nonsilent	2		
+DLBClass	ETV6	C5	137	ETV6_silent	1		
+DLBClass	TBL1XR1	C5	138	TBL1XR1_nonsilent	2		
+DLBClass	TBL1XR1	C5	138	TBL1XR1_silent	1		
+DLBClass	BTG2	C1	139	BTG2_nonsilent	2		
+DLBClass	BTG2	C1	139	BTG2_silent	1		
+DLBClass	BTG2	C5	139	BTG2_nonsilent	2		
+DLBClass	BTG2	C5	139	BTG2_silent	1		
+DLBClass	X19Q13.42.AMP	C5	140	19q13.42_gain_DLBClass	level		
+DLBClass	TMSB4X	C5	141	TMSB4X_nonsilent	2		
+DLBClass	TMSB4X	C5	141	TMSB4X_silent	1		
+DLBClass	X6Q21.DEL	C5	142	6q21_loss_DLBClass	level		
+DLBClass	PRDM1	C5	143	PRDM1_nonsilent	2		
+DLBClass	PRDM1	C5	143	PRDM1_silent	1		
+DLBClass	GRHPR	C5	144	GRHPR_nonsilent	2		
+DLBClass	GRHPR	C5	144	GRHPR_silent	1		
+DLBClass	HLA.B	C1	145	HLA-B_nonsilent	2		
+DLBClass	HLA.B	C1	145	HLA-B_silent	1		
+DLBClass	HLA.B	C5	145	HLA-B_nonsilent	2		
+DLBClass	HLA.B	C5	145	HLA-B_silent	1		
+DLBClass	CARD11	C5	146	CARD11_nonsilent	2		
+DLBClass	CARD11	C5	146	CARD11_silent	1		
+DLBClass	HLA.A	C5	147	HLA-A_nonsilent	2		
+DLBClass	HLA.A	C5	147	HLA-A_silent	1		
+DLBClass	IRF2BP2	C5	148	IRF2BP2_nonsilent	2		
+DLBClass	IRF2BP2	C5	148	IRF2BP2_silent	1		
+DLBClass	OSBPL10	C5	149	OSBPL10_nonsilent	2		
+DLBClass	OSBPL10	C5	149	OSBPL10_silent	1		
+DLBClass	TOX	C5	150	TOX_nonsilent	2		
+DLBClass	TOX	C5	150	TOX_silent	1		
+DLBClass	HLA.C	C5	151	HLA-C_nonsilent	2		
+DLBClass	HLA.C	C5	151	HLA-C_silent	1		
+DLBClass	PIM2	C5	152	PIM2_nonsilent	2		
+DLBClass	PIM2	C5	152	PIM2_silent	1		
+DLBClass	X18Q22.2.AMP	C2	153	18q22.2_gain_DLBClass	level		
+DLBClass	X18Q22.2.AMP	C5	153	18q22.2_gain_DLBClass	level		
+DLBClass	X6Q14.1.DEL	C3	154	6q14.1_loss_DLBClass	level		
+DLBClass	X6Q14.1.DEL	C5	154	6q14.1_loss_DLBClass	level		
+DLBClass	SF3B1	C4	155	SF3B1_nonsilent	2		
+DLBClass	SF3B1	C4	155	SF3B1_silent	1		
+DLBClass	SF3B1	C5	155	SF3B1_nonsilent	2		
+DLBClass	SF3B1	C5	155	SF3B1_silent	1		
+DLBClass	ZC3H12A	C5	156	ZC3H12A_nonsilent	2		
+DLBClass	ZC3H12A	C5	156	ZC3H12A_silent	1		
+DLBClass	ATP2A2	C5	157	ATP2A2_nonsilent	2		
+DLBClass	ATP2A2	C5	157	ATP2A2_silent	1		
+DLBClass	X6P21.33.DEL	C5	158	6p21.33_loss_DLBClass	level		
+DLBClass	X1Q32.1.AMP	C5	159	1q32.1_gain_DLBClass	level		
+DLBClass	BCL11A	C5	160	BCL11A_nonsilent	2		
+DLBClass	BCL11A	C5	160	BCL11A_silent	1		
+DLBClass	IRF4	C5	161	IRF4_nonsilent	2		
+DLBClass	IRF4	C5	161	IRF4_silent	1		
+DLBClass	LYN	C1	162	LYN_nonsilent	2		
+DLBClass	LYN	C1	162	LYN_silent	1		
+DLBClass	LYN	C5	162	LYN_nonsilent	2		
+DLBClass	LYN	C5	162	LYN_silent	1		
+DLBClass	ETS1	C5	163	ETS1_nonsilent	2		
+DLBClass	ETS1	C5	163	ETS1_silent	1		
 LymphGen	BCL6FusionCatcherORInHouse:FUSION	BN2	1	BCL6_SV	1		Full,NoCGH,NoBCL2Fus,NoBCL2CGH
 LymphGen	CD70:SubMUTATION	BN2	2	CD70_mutation	1		Full,NoCGH,NoBCL2Fus,NoBCL2CGH,NoBCL6Fus,NoBCL6CGH,NoFus,NoFusCGH
 LymphGen	NOTCH2:TRUNC	BN2	3	NOTCH2_trunc_PEST	1		Full,NoCGH,NoBCL2Fus,NoBCL2CGH,NoBCL6Fus,NoBCL6CGH,NoFus,NoFusCGH

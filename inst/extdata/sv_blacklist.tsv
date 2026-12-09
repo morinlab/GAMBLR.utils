@@ -1,0 +1,9 @@
+# Likely germline SVs or artifacts that appear as somatic calls in tumour-only (unmatched) genomes.
+# Candidates from find_recurrent_unmatched_svs() on the GAMBL Manta calls in GAMBLR.data (both builds found separately),
+# reviewed before adding: recurrent real translocations (e.g. MYC-IGH in BL cell lines) can also be unmatched-only.
+# Coordinates: extent of the clustered breakpoints; filter_sv_blacklist() adds slop (default 1 kb) around them.
+genome_build	chrom_a	start_a	end_a	chrom_b	start_b	end_b	n_patients	source	note
+grch37	3	72551518	72551564	3	189255427	189255465	17	find_recurrent_unmatched_svs, GAMBLR.data 2026-12-04	unmatched genomes only (BL, MCL, HGBL-NOS; frozen and FFPE); annotate_sv called it FOXP1-BCL6 / BCL6
+grch37	3	189255433	189255490	8	134903415	134903492	7	find_recurrent_unmatched_svs, GAMBLR.data 2026-12-04	shares the chr3:189.26 Mb end with the event above; annotate_sv called it MYC-BCL6
+hg38	3	72502274	72502413	3	189537638	189537676	18	find_recurrent_unmatched_svs, GAMBLR.data 2026-12-04	same event as grch37 3:72551518-3:189255427
+hg38	3	189537644	189537701	8	133891172	133891297	7	find_recurrent_unmatched_svs, GAMBLR.data 2026-12-04	same event as grch37 3:189255433-8:134903415

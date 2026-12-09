@@ -6,7 +6,10 @@ maf_row = function(sample, gene, vc, change, chrom = "1", pos = 1){
 
 test_that("registry tables join and DLBClass is complete", {
   dlbclass = get_classifier_features("DLBClass")
-  expect_equal(length(unique(dlbclass$classifier_feature)), 163)
+  # the 163 GSM features less the five the final model doesn't use
+  expect_equal(length(unique(dlbclass$classifier_feature)), 158)
+  expect_true(all(dlbclass$group %in% paste0("C", 1:5)))
+  expect_setequal(dlbclass$group[dlbclass$classifier_feature == "HLA.B"], c("C1", "C5"))
   expect_true(all(dlbclass$feature %in% genetic_features_grch37$feature))
   expect_false(anyDuplicated(genetic_features_grch37$feature) > 0)
   expect_error(get_classifier_features("nope"), "unknown classifier")

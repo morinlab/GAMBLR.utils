@@ -13,7 +13,7 @@ calculate_pga(
   exclude_centromeres = TRUE,
   per_chromosome = FALSE,
   value_scale = "log_ratio",
-  centering = "none"
+  centering = NULL
 )
 }
 \arguments{
@@ -48,10 +48,11 @@ chromosome.}
 (uses the CN column).}
 
 \item{centering}{Baseline each sample is centred on before calling
-altered segments: "none" (default; diploid), "median" (the sample's
-length-weighted median, as in \link{segmented_data_to_cnv_status}) or
-"mode" (the dominant CN level from \link{segmented_data_to_ploidy_estimate};
-requires \code{value_scale = "CN"}).}
+altered segments: "mode" (the GAMBLR baseline, as in
+\link{segmented_data_to_cnv_status}; needs a CN column), "median" (the
+sample's length-weighted median, as DLBClass centres) or "none"
+(diploid). Default NULL: "mode" when \code{this_seg} has a CN column,
+otherwise "median".}
 }
 \value{
 A data frame with sample_id, PGA (the fraction of the genome
@@ -80,12 +81,12 @@ chromosomes can be optionally included or excluded. Segments are clipped to
 the regions measured, so each base counts at most once.
 
 A segment counts as altered when its value differs from the sample's
-baseline by at least \code{cutoff}. With \code{centering = "none"} (default) the
-baseline is diploid (log.ratio 0 or CN 2). With "median" or "mode", each
-sample is first centred on its own baseline, exactly as in
-\link{segmented_data_to_cnv_status}, so that a sample whose whole genome is
-shifted (e.g. by ploidy or normalisation) isn't counted as altered
-throughout. Use the same centring as the CNV calls when using PGA as a
+baseline by at least \code{cutoff}. Each sample is first centred on its own
+baseline, exactly as in \link{segmented_data_to_cnv_status} (by default the
+GAMBLR "mode" baseline, see \code{centering}), so that a sample whose whole
+genome is shifted (e.g. by ploidy or normalisation) isn't counted as
+altered throughout. \code{centering = "none"} measures against diploid
+(log.ratio 0 or CN 2) instead. Use the same centring as the CNV calls when using PGA as a
 covariate for them (e.g. the burden in \link{pairwise_event_association}).
 }
 \examples{

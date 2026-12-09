@@ -70,9 +70,12 @@ adjust_ploidy = function(this_seg,
   # if PGA is called with custom parameters or obtained elsewhere, use it - but if not, calculate on-the-fly
   if (missing(pga)) {
     message("Calculating PGA ...")
+    # uncentred (diploid baseline): the adjustment below assumes the genome
+    # outside the PGA is diploid, so a whole-genome shift must count as altered
     pga = calculate_pga(this_seg = this_seg,
                         projection = projection,
-                        exclude_sex = exclude_sex)
+                        exclude_sex = exclude_sex,
+                        centering = "none")
   } else {
     # ensure the column is named "sample_id" if it came outside GAMBLR
     if (!"sample_id" %in% colnames(pga)) {
