@@ -26,6 +26,11 @@
 #' @param complete_only Count only samples where the gene's rule was fully
 #'   assessed. Default FALSE.
 #' @param min_samples Smallest entity tested. Default 10.
+#' @param groups Optional named vector giving each sample's group (names are
+#'   sample IDs), e.g. the LymphGen class of DLBCL samples. Summaries and
+#'   tests are then by group instead of entity (the \code{entity} column of the
+#'   result holds the group); samples without a group are left out, with a
+#'   message. The hit rules applied are still those of each sample's entity.
 #'
 #' @return A list:
 #' \describe{
@@ -46,11 +51,19 @@
 #' hits = apply_hit_rules(maf, meta, genes = c("CREBBP", "EP300", "KMT2D", "EZH2"))
 #' summarize_hit_rules(hits)$genes
 #' }
-summarize_hit_rules = function(hits, complete_only = FALSE, min_samples = 10){
+summarize_hit_rules = function(hits, complete_only = FALSE, min_samples = 10, groups = NULL){
   st = if(is.data.frame(hits)) hits else hits$status
   need = c("sample_id", "entity", "gene", "hit", "complete", "role", "rule")
   if(!all(need %in% colnames(st))) stop("hits must be apply_hit_rules() output (status needs ", paste(need, collapse = ", "), ")")
   st = as.data.frame(st)
+  if(!is.null(groups)){
+    if(is.null(names(groups))) stop("groups must be named by sample ID")
+    st$entity = unname(as.character(groups)[match(st$sample_id, names(groups))])
+    ungrouped = unique(st$sample_id[is.na(st$entity) | !nzchar(st$entity)])
+    if(length(ungrouped)) message(length(ungrouped), " sample(s) without a group left out")
+    st = st[!st$sample_id %in% ungrouped, , drop = FALSE]
+    if(!nrow(st)) stop("no sample of hits has a group")
+  }
   if(!"counted" %in% colnames(st)) st$counted = TRUE
   if(complete_only) st = st[st$complete, , drop = FALSE]
   ci = function(x, n) {

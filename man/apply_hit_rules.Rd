@@ -193,6 +193,10 @@ in the entity gets a row with \code{counted} FALSE, using the gene's default
 rule (mutations only; from the \code{max_tier} rules, else the gene's tier 2
 rules, else any non-silent mutation in \code{hits = "all"} and nothing in
 \code{hits = "conservative"}). Genes with no rule at all are included.
+Genes curated only for a copy number or rearrangement event (no mutation
+term in any rule, e.g. REL gain) are scored with that event instead (their
+first rule, \code{max_tier} first), so their cells show the event's
+frequency rather than mutations the data may not hold.
 \code{\link{summarize_hit_rules}} leaves these rows out of its tests and
 of the any-gene totals.
 }
