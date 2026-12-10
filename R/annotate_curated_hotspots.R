@@ -1860,7 +1860,8 @@ vc_non_truncating = vc_nonSynonymous[!vc_nonSynonymous %in% vc_truncating]
 #' @description Return curated driver coordinate regions for a given genome build,
 #' including per-region variant class patterns and aliases.
 #' The \code{type} field may include tokens such as missense, inframe, trunc,
-#' startloss, stoploss, splicesite, spliceregion, and utr_3 (comma-separated).
+#' startloss, stoploss, splicesite, spliceregion, silent, intron and utr_3
+#' (comma-separated).
 #' This table can be used as a template for \code{custom_coordinates} in
 #' \code{annotate_curated_drivers()}.
 #'
@@ -1925,6 +1926,12 @@ get_driver_coordinates = function(genome_build){
     }
     if("spliceregion" %in% tokens){
       classes = c(classes, "Splice_Region")
+    }
+    if("silent" %in% tokens){
+      classes = c(classes, "Silent")
+    }
+    if("intron" %in% tokens){
+      classes = c(classes, "Intron")
     }
     if(length(classes) == 0){
       classes = vc_nonSynonymous

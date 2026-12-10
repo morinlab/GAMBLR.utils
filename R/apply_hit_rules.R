@@ -57,7 +57,8 @@
 #' ## Non-coding regions
 #' Curated non-coding driver regions (\code{\link{get_driver_coordinates}}
 #' entries of class "region" whose classes are all non-coding; currently the
-#' NFKBIZ 3' UTR) count for \code{MUT} and \code{MUT=HOTSPOT}. Their mutations
+#' NFKBIZ 3' UTR and HNRNPH1 exon 4 with its flanking intron, whose splice region, silent
+#' and intronic mutations count) count for \code{MUT} and \code{MUT=HOTSPOT}. Their mutations
 #' are taken from \code{noncoding_maf}, else from the non-coding rows of
 #' \code{maf_data} (a coding-only MAF has none), for genomes and exomes alike
 #' (exome capture covers the NFKBIZ 3' UTR hotspot region). Other non-coding classes listed for coding entries
@@ -335,7 +336,7 @@ apply_hit_rules = function(maf_data,
     }
   }
 
-  # curated non-coding driver regions (e.g. the NFKBIZ 3' UTR): regions whose classes are all non-coding. Mutations
+  # curated non-coding driver regions (e.g. the NFKBIZ 3' UTR, HNRNPH1 exon 4): regions whose classes are all non-coding. Mutations
   # from noncoding_maf, else maf_data's non-coding rows; they count for MUT and MUT=HOTSPOT
   if(any(c("MUT", "MUT=HOTSPOT") %in% all_terms)){
     regions = get_driver_coordinates(genome_build)

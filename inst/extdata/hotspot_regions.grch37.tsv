@@ -102,6 +102,7 @@ GNAI2	GNAI2_trunc	truncation	trunc,splicesite,spliceregion,startloss	3	1	3000000
 GNAI2	GNAI2_G2motif	hotspot	missense,inframe	3	50293679	50293705	+		TRUE			174-182	grouping		
 GNAI2	GNAI2_G3motif	hotspot	missense,inframe	3	50293748	50294197	+		TRUE			197-212	grouping		
 GNAI2	GNAI2_G4motif	hotspot	missense,inframe	3	50294441	50294466	+		TRUE	30617194		266-273	grouping	30617194	
+HNRNPH1	HNRNPH1_exon4	region	spliceregion,silent,intron	5	179046255	179046425	-	GOF	TRUE	32160292	Mutations in and around exon 4 of HNRNPH1 (c.398-17 to c.536+15), mostly at its splice sites and poly-G motifs, disrupt the negative autoregulation of HNRNPH1 splicing, increasing exon 4 inclusion and HNRNPH1 expression		grouping	32160292	32160292
 HNRNPU	HNRNPU_trunc	truncation	trunc,splicesite,spliceregion,startloss,stoploss	1	1	300000000	+	LOF	TRUE			1-825	grouping		
 HRAS	HRAS_G13	hotspot	missense	11	534285	534286	-	GOF	TRUE			13	hotspot		24224811
 HRAS	HRAS_G12	hotspot	missense	11	534288	534289	-	GOF	TRUE			12	hotspot		24224811

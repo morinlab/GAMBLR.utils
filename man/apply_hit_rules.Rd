@@ -171,7 +171,8 @@ other evidence.
 
 Curated non-coding driver regions (\code{\link{get_driver_coordinates}}
 entries of class "region" whose classes are all non-coding; currently the
-NFKBIZ 3' UTR) count for \code{MUT} and \code{MUT=HOTSPOT}. Their mutations
+NFKBIZ 3' UTR and HNRNPH1 exon 4 with its flanking intron, whose splice region, silent
+and intronic mutations count) count for \code{MUT} and \code{MUT=HOTSPOT}. Their mutations
 are taken from \code{noncoding_maf}, else from the non-coding rows of
 \code{maf_data} (a coding-only MAF has none), for genomes and exomes alike
 (exome capture covers the NFKBIZ 3' UTR hotspot region). Other non-coding classes listed for coding entries
