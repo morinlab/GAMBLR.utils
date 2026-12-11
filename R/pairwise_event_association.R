@@ -102,6 +102,13 @@
 #' `covariates`). See Details.
 #' @param events Optional character vector of event names (columns of
 #' `status`) to test. Default all.
+#' @param focus_events Optional character vector of event names to test
+#' against every other event, instead of testing every pair: only pairs with
+#' at least one of these events are tested, which is what a per-gene view
+#' needs (and is much cheaper than the full matrix). The result then also has
+#' `focus`, `partner` and `q_focus` columns, where `q_focus` is the multiple
+#' testing correction within each focus event's own pairs - the q value to
+#' report for one gene, since `q_value` is corrected across every pair tested.
 #' @param min_samples Minimum number of samples with, and without, an event
 #' for it to be tested. Default 3.
 #' @param exclude Pairs to remove before testing: "none", "overlapping",
@@ -117,7 +124,10 @@
 #'
 #' @return A data frame with one row per tested pair, sorted by p value:
 #' event_a, event_b, n_samples, n_both, n_a_only, n_b_only, n_neither,
-#' odds_ratio, log_odds_ratio, p_value, q_value, association
+#' odds_ratio, conf_low, conf_high (95% confidence interval of the odds
+#' ratio: the conditional maximum likelihood interval for `method = "fisher"`,
+#' a Wald interval for `method = "logistic"`; NA where an empty cell makes the
+#' estimate infinite), log_odds_ratio, p_value, q_value, association
 #' ("co-occurring" or "mutually exclusive", from the odds ratio), and, with
 #' `feature_info`, same_chromosome, same_arm, overlapping and each event's
 #' coordinates
@@ -176,6 +186,7 @@ pairwise_event_association = function(status,
                                       burden_column = NULL,
                                       method = "fisher",
                                       events = NULL,
+                                      focus_events = NULL,
                                       min_samples = 3,
                                       exclude = "same_arm",
                                       p_adjust_method = "BH",
@@ -339,6 +350,26 @@ pairwise_event_association = function(status,
                       event_b = event_names[pairs[2, ]],
                       stringsAsFactors = FALSE)
 
+  # one event (or a few) against everything else, rather than every pair
+  if(!is.null(focus_events)){
+    focus_events = unique(as.character(focus_events))
+    untestable = setdiff(focus_events, event_names)
+    if(length(untestable) > 0){
+      message(length(untestable), " focus event(s) not testable here (absent ",
+              "from status, or in fewer than min_samples samples): ",
+              paste(untestable, collapse = ", "))
+      focus_events = setdiff(focus_events, untestable)
+    }
+    if(length(focus_events) == 0){
+      stop("none of focus_events can be tested in these samples")
+    }
+    touches = result$event_a %in% focus_events | result$event_b %in% focus_events
+    result = result[touches, , drop = FALSE]
+    if(nrow(result) == 0){
+      stop("no pairs involve focus_events")
+    }
+  }
+
   # flag pairs that are dependent by construction
   if(!is.null(feature_info)){
     feature_info = as.data.frame(feature_info)
@@ -447,6 +478,7 @@ pairwise_event_association = function(status,
                n_neither = sum(x == 0 & y == 0))
     log_or = NA_real_
     p = NA_real_
+    ci = c(NA_real_, NA_real_)
     if(method == "fisher"){
       ft = tryCatch(stats::fisher.test(matrix(counts[c("n_both", "n_b_only",
                                                        "n_a_only", "n_neither")],
@@ -455,6 +487,7 @@ pairwise_event_association = function(status,
       if(!is.null(ft)){
         log_or = log(unname(ft$estimate))
         p = ft$p.value
+        ci = log(ft$conf.int)
       }
     }else{
       design_null = matrix(1, nrow = sum(known), ncol = 1)
@@ -490,8 +523,21 @@ pairwise_event_association = function(status,
       }
       p =stats::pchisq(max(fit_null$deviance - fit_full$deviance, 0),
                         df = 1, lower.tail = FALSE)
+      if(is.finite(log_or)){
+        standard_error = tryCatch({
+          kept = seq_len(fit_full$rank)
+          unscaled = chol2inv(fit_full$qr$qr[kept, kept, drop = FALSE])
+          errors = rep(NA_real_, ncol(design_full))
+          errors[fit_full$qr$pivot[kept]] = sqrt(diag(unscaled))
+          errors[ncol(design_full)]
+        }, error = function(e) NA_real_)
+        if(!is.na(standard_error)){
+          ci = log_or + c(-1, 1) * stats::qnorm(0.975) * standard_error
+        }
+      }
     }
-    c(counts, log_odds_ratio = log_or, p_value = p)
+    c(counts, log_odds_ratio = log_or, p_value = p,
+      conf_low = ci[1], conf_high = ci[2])
   }
 
   tested = t(mapply(test_pair, result$event_a, result$event_b,
@@ -506,15 +552,31 @@ pairwise_event_association = function(status,
     result[[n]] = as.integer(result[[n]])
   }
   result$odds_ratio = exp(result$log_odds_ratio)
+  result$conf_low = exp(result$conf_low)
+  result$conf_high = exp(result$conf_high)
   result$q_value = stats::p.adjust(result$p_value, method = p_adjust_method)
   result$association = ifelse(is.na(result$log_odds_ratio), NA_character_,
                               ifelse(result$log_odds_ratio > 0,
                                      "co-occurring", "mutually exclusive"))
-  result = cbind(result[, c("event_a", "event_b", "n_samples", "n_both",
-                            "n_a_only", "n_b_only", "n_neither", "odds_ratio",
-                            "log_odds_ratio", "p_value", "q_value",
-                            "association")],
-                 flags)
+  columns = c("event_a", "event_b", "n_samples", "n_both", "n_a_only",
+              "n_b_only", "n_neither", "odds_ratio", "conf_low", "conf_high",
+              "log_odds_ratio", "p_value", "q_value", "association")
+  if(!is.null(focus_events)){
+    # the focus event of each pair, and q within that event's own pairs: the
+    # correction to report when one event's associations are shown on their own
+    result$focus = ifelse(result$event_a %in% focus_events,
+                          result$event_a, result$event_b)
+    result$partner = ifelse(result$event_a %in% focus_events,
+                            result$event_b, result$event_a)
+    result$q_focus = stats::ave(result$p_value, result$focus,
+                                FUN = function(x)
+                                  stats::p.adjust(x, method = p_adjust_method))
+    # a pair of two focus events belongs to both: it keeps the q of event_a's
+    # set, where it was counted
+    columns = append(columns, c("focus", "partner"), after = 2)
+    columns = append(columns, "q_focus", after = match("q_value", columns))
+  }
+  result = cbind(result[, columns], flags)
   result = result[order(result$p_value), , drop = FALSE]
   rownames(result) = NULL
   result
