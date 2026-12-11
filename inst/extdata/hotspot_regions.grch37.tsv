@@ -107,7 +107,7 @@ HNRNPU	HNRNPU_trunc	truncation	trunc,splicesite,spliceregion,startloss,stoploss	
 HRAS	HRAS_G13	hotspot	missense	11	534285	534286	-	GOF	TRUE			13	hotspot		24224811
 HRAS	HRAS_G12	hotspot	missense	11	534288	534289	-	GOF	TRUE			12	hotspot		24224811
 HRAS	HRAS_Q61	hotspot	missense	11	533873	533875	-	GOF	TRUE			61	hotspot		3510078
-HVCN1	HVCN1_R205	hotspot	missense	12	111089051	111089052	-	unknown	TRUE			205	hotspot		
+HVCN1	HVCN1_R205	hotspot	missense	12	111089051	111089052	-	LOF	TRUE		Somatic cancer mutations of the first voltage-sensing arginine (R1) impair the channel: R205W reduces the effective gating charge and proton conduction, leaks protons in the closed state, activates faster and loses voltage dependence; R208W and R208Q are impaired in the same direction (patch clamp and MD in HEK293/tSA201 cells). The recurrent lymphoma substitution R205Q neutralises the same charge but has not itself been tested.	205	hotspot		40001460
 HVCN1	HVCN1_I202	hotspot	missense	12	111089060	111089061	-	unknown	TRUE			202	hotspot		
 HVCN1	HVCN1_Y42	hotspot	missense	12	111099150	111099151	-	unknown	TRUE			42	hotspot		
 HVCN1	HVCN1_W45	hotspot	missense	12	111099142	111099142	-	unknown	TRUE			45	hotspot		

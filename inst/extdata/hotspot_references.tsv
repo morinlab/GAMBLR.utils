@@ -23,7 +23,7 @@ pmid	first_author	year	journal	title	doi	citekey
 23699601	Morin	2013	Blood	Mutational and structural analysis of diffuse large B-cell lymphoma using whole-genome sequencing	10.1182/blood-2013-02-483727	morinMutationalStructuralAnalysis2013
 23791182	King	2013	Cell	The ubiquitin ligase FBXW7 modulates leukemia-initiating cell activity by regulating MYC stability	10.1016/j.cell.2013.05.041	kingUbiquitinLigaseFBXW72013
 23974956	Ying	2013	Nat Immunol	MEF2B mutations lead to deregulated expression of the oncogene BCL6 in diffuse large B cell lymphoma	10.1038/ni.2688	yingMEF2BMutationsLead2013
-24136356	Angulo	2013	Science	Phosphoinositide 3-kinase δ gene mutation predisposes to respiratory infection and airway damage	10.1126/science.1243292	
+24136356	Angulo	2013	Science	Phosphoinositide 3-kinase δ gene mutation predisposes to respiratory infection and airway damage	10.1126/science.1243292	anguloPhosphoinositide3kinaseGene2013
 24224811	Wey	2013	Biochemistry	Kinetic mechanisms of mutation-dependent Harvey Ras activation and their relevance for the development of Costello syndrome	10.1021/bi400679q	
 24241536	Waterfall	2014	Nat Genet	High prevalence of MAP2K1 mutations in variant and IGHV4-34-expressing hairy-cell leukemias	10.1038/ng.2828	waterfallHighPrevalenceMAP2K12014
 24315485	Hu	2013	Cell	Crystal structure of TET2-DNA complex: insight into TET-mediated 5mC oxidation	10.1016/j.cell.2013.11.020	huCrystalStructureTET2DNA2013
@@ -37,11 +37,11 @@ pmid	first_author	year	journal	title	doi	citekey
 25348715	Hu	2015	Mol Cell Biol	Kinase regulation by hydrophobic spine assembly in cancer	10.1128/MCB.00943-14	huKinaseRegulationHydrophobic2015
 25428260	Clipson	2015	Leukemia	KLF2 mutation is the most frequent somatic change in splenic marginal zone lymphoma and identifies a subset with distinct genotype	10.1038/leu.2014.330	clipsonKLF2MutationMost2015
 25452615	Correia	2015	Blood	BCL2 mutations are associated with increased risk of transformation and shortened survival in follicular lymphoma	10.1182/blood-2014-04-571786	correiaBCL2MutationsAre2015
-25586472	K<U+00FC><U+00E7><U+00FC>k	2015	Nat Commun	Activating mutations of STAT5B and STAT3 in lymphomas derived from <U+03B3><U+03B4>-T or NK cells	10.1038/ncomms7025	kucukActivatingMutationsSTAT5B2015
+25586472	Küçük	2015	Nat Commun	Activating mutations of STAT5B and STAT3 in lymphomas derived from γδ-T or NK cells	10.1038/ncomms7025	kucukActivatingMutationsSTAT5B2015
 25705018	Stolze	2015	Sci Rep	Comparative analysis of KRAS codon 12, 13, 18, 61, and 117 mutations using human MCF10A isogenic cell lines	10.1038/srep08535	stolzeComparativeAnalysisKRAS2015
 26037647	Hunter	2015	Mol Cancer Res	Biochemical and Structural Analysis of Common Cancer-Associated KRAS Mutations	10.1158/1541-7786.MCR-15-0203	hunterBiochemicalStructuralAnalysis2015
 26437031	Kataoka	2015	Nat Genet	Integrated molecular analysis of adult T cell leukemia/lymphoma	10.1038/ng.3415	kataokaIntegratedMolecularAnalysis2015
-26551667	da Silva Almeida	2015	Nat Genet	The mutational landscape of cutaneous T cell lymphoma and S<U+00E9>zary syndrome	10.1038/ng.3442	dasilvaalmeidaMutationalLandscapeCutaneous2015
+26551667	da Silva Almeida	2015	Nat Genet	The mutational landscape of cutaneous T cell lymphoma and Sézary syndrome	10.1038/ng.3442	dasilvaalmeidaMutationalLandscapeCutaneous2015
 26553978	Mertens	2015	Proc Natl Acad Sci U S A	Mutations in the linker domain affect phospho-STAT3 function and suggest targets for interrupting STAT3 activity	10.1073/pnas.1515876112	mertensMutationsLinkerDomain2015
 26598523	Floor	2016	J Biol Chem	Autoinhibitory Interdomain Interactions and Subfamily-specific Extensions Redefine the Catalytic Core of the Human DEAD-box Protein DDX3	10.1074/jbc.M115.700625	floorAutoinhibitoryInterdomainInteractions2016
 26691987	Okosun	2016	Nat Genet	Recurrent mTORC1-activating RRAGC mutations in follicular lymphoma	10.1038/ng.3473	okosunRecurrentMTORC1activatingRRAGC2016
@@ -56,8 +56,8 @@ pmid	first_author	year	journal	title	doi	citekey
 28351934	Ennishi	2017	Blood	Genetic profiling of MYC and BCL2 in diffuse large B-cell lymphoma determines cell-of-origin-specific clinical impact	10.1182/blood-2016-11-747022	ennishiGeneticProfilingMYC2017
 28533310	Schmidt	2017	Blood	Mutations of MAP2K1 are frequent in pediatric-type follicular lymphoma and result in ERK pathway activation	10.1182/blood-2017-03-776278	schmidtMutationsMAP2K1Are2017
 28783719	Yao	2017	Nature	Tumours with class 3 BRAF mutants are sensitive to the inhibition of activated RAS	10.1038/nature23291	yaoTumoursClass32017
-29378236	Guti<U+00E9>rrez	2018	Mol Cell Endocrinol	Partial growth hormone insensitivity and dysregulatory immune disease associated with de novo germline activating STAT3 mutations	10.1016/j.mce.2018.01.016	gutierrezPartialGrowthHormone2018
-29467182	Vigan<U+00F2>	2018	Blood	Somatic IL4R mutations in primary mediastinal large B-cell lymphoma lead to constitutive JAK-STAT signaling activation	10.1182/blood-2017-09-808907	viganoSomaticIL4RMutations2018
+29378236	Gutiérrez	2018	Mol Cell Endocrinol	Partial growth hormone insensitivity and dysregulatory immune disease associated with de novo germline activating STAT3 mutations	10.1016/j.mce.2018.01.016	gutierrezPartialGrowthHormone2018
+29467182	Viganò	2018	Blood	Somatic IL4R mutations in primary mediastinal large B-cell lymphoma lead to constitutive JAK-STAT signaling activation	10.1182/blood-2017-09-808907	viganoSomaticIL4RMutations2018
 29483135	Gao	2018	Cancer Discov	Allele-Specific Mechanisms of Activation of MEK1 Mutants Determine Their Properties	10.1158/2159-8290.CD-17-1452	gaoAlleleSpecificMechanismsActivation2018
 29540473	Cherian	2018	J Biol Chem	An activating mutation of interferon regulatory factor 4 (IRF4) in adult T-cell leukemia	10.1074/jbc.RA117.000164	cherianActivatingMutationInterferon2018
 29706350	Mighell	2018	Am J Hum Genet	A Saturation Mutagenesis Approach to Understanding PTEN Lipid Phosphatase Activity and Genotype-Phenotype Relationships	10.1016/j.ajhg.2018.03.018	mighellSaturationMutagenesisApproach2018
@@ -77,10 +77,10 @@ pmid	first_author	year	journal	title	doi	citekey
 31738823	Ramis-Zaldivar	2020	Blood	Distinct molecular profile of IRF4-rearranged large B-cell lymphoma	10.1182/blood.2019002699	ramis-zaldivarDistinctMolecularProfile2020
 31816062	Wienand	2019	Blood Adv	Genomic analyses of flow-sorted Hodgkin Reed-Sternberg cells reveal complementary mechanisms of immune evasion	10.1182/bloodadvances.2019001012	wienandGenomicAnalysesFlowsorted2019
 31951646	Blombery	2020	Blood	Multiple BCL2 mutations cooccurring with Gly101Val emerge in chronic lymphocytic leukemia progression on venetoclax	10.1182/blood.2019004205	blomberyMultipleBCL2Mutations2020
-32127472	Choi	2020	Proc Natl Acad Sci U S A	Regulation of B cell receptor-dependent NF-<U+03BA>B signaling by the tumor suppressor KLHL14	10.1073/pnas.1921187117	choiRegulationCellReceptordependent2020
+32127472	Choi	2020	Proc Natl Acad Sci U S A	Regulation of B cell receptor-dependent NF-κB signaling by the tumor suppressor KLHL14	10.1073/pnas.1921187117	choiRegulationCellReceptordependent2020
 32160292	Pararajalingam	2020	Blood	Coding and noncoding drivers of mantle cell lymphoma identified through exome and genome sequencing	10.1182/blood.2019002385	pararajalingamCodingNoncodingDrivers2020
 32232486	Lucas	2020	Blood	Novel BCL2 mutations in venetoclax-resistant, ibrutinib-resistant CLL patients with BTK/PLCG2 mutations	10.1182/blood.2019003722	lucasNovelBCL2Mutations2020
-32576963	Bali<U+00F1>as-Gavira	2020	Leukemia	Frequent mutations in the amino-terminal domain of BCL7A impair its tumor suppressor role in DLBCL	10.1038/s41375-020-0919-5	balinas-gaviraFrequentMutationsAminoterminal2020
+32576963	Baliñas-Gavira	2020	Leukemia	Frequent mutations in the amino-terminal domain of BCL7A impair its tumor suppressor role in DLBCL	10.1038/s41375-020-0919-5	balinas-gaviraFrequentMutationsAminoterminal2020
 32619424	Venturutti	2020	Cell	TBL1XR1 Mutations Drive Extranodal Lymphoma by Inducing a Pro-tumorigenic Memory Fate	10.1016/j.cell.2020.05.049	venturuttiTBL1XR1MutationsDrive2020
 32641410	Hanrahan	2020	Cancer Res	Leveraging Systematic Functional Analysis to Benchmark an In Silico Framework Distinguishes Driver from Passenger MEK Mutants in Cancer	10.1158/0008-5472.CAN-20-0865	hanrahanLeveragingSystematicFunctional2020
 33423045	Xia	2021	Cell Death Dis	GNA13 regulates BCL2 expression and the sensitivity of GCB-DLBCL cells to BCL2 inhibitors in a palmitoylation-dependent manner	10.1038/s41419-020-03311-1	xiaGNA13RegulatesBCL22021
@@ -95,13 +95,14 @@ pmid	first_author	year	journal	title	doi	citekey
 35658124	Xia	2022	Cancer Discov	BCL10 Mutations Define Distinct Dependencies Guiding Precision Therapy for DLBCL	10.1158/2159-8290.CD-21-1566	xiaBCL10MutationsDefine2022
 35895105	Novack	2022	Biochemistry	Oncogenic Mutations in the DNA-Binding Domain of FOXO1 that Disrupt Folding: Quantitative Insights from Experiments and Molecular Simulations	10.1021/acs.biochem.2c00224	novackOncogenicMutationsDNABinding2022
 36442478	Mizuno	2023	Mol Cancer Ther	High-Throughput Functional Evaluation of MAP2K1 Variants in Cancer	10.1158/1535-7163.MCT-22-0302	mizunoHighThroughputFunctionalEvaluation2023
-36446385	Masle-Farquhar	2022	Immunity	STAT3 gain-of-function mutations connect leukemia with autoimmune disease by pathological NKG2D(hi) CD8(+)<U+00A0>T<U+00A0>cell dysregulation and accumulation	10.1016/j.immuni.2022.11.001	masle-farquharSTAT3GainoffunctionMutations2022
+36446385	Masle-Farquhar	2022	Immunity	STAT3 gain-of-function mutations connect leukemia with autoimmune disease by pathological NKG2D(hi) CD8(+) T cell dysregulation and accumulation	10.1016/j.immuni.2022.11.001	masle-farquharSTAT3GainoffunctionMutations2022
 36656933	Mlynarczyk	2023	Science	BTG1 mutation yields supercompetitive B cells primed for malignant transformation	10.1126/science.abj7412	mlynarczykBTG1MutationYields2023
 38458188	Deng	2024	Cancer Cell	SMARCA4 is a haploinsufficient B cell lymphoma tumor suppressor that fine-tunes centrocyte cell fate decisions	10.1016/j.ccell.2024.02.011	dengSMARCA4HaploinsufficientCell2024
 38630892	Meriranta	2024	Blood Cancer Discov	Disruption of KLHL6 Fuels Oncogenic Antigen Receptor Signaling in B-Cell Lymphoma	10.1158/2643-3230.BCD-23-0182	merirantaDisruptionKLHL6Fuels2024
 38996030	Qiu	2024	Sci Adv	IRF8-mutant B cell lymphoma evades immunity through a CD74-dependent deregulation of antigen processing and presentation in MHCII complexes	10.1126/sciadv.adk2091	qiuIRF8mutantCellLymphoma2024
 39179580	Yu	2024	Nat Commun	MEF2B C-terminal mutations enhance transcriptional activity and stability to drive B cell lymphomagenesis	10.1038/s41467-024-51644-8	yuMEF2BCterminalMutations2024
 39938803	Castro	2025	J Biol Chem	Structural and functional analysis of cancer-associated missense variants in the retinoblastoma protein pocket domain	10.1016/j.jbc.2025.108284	castroStructuralFunctionalAnalysis2025
+40001460	Jardin	2025	Biomolecules	Biophysical Properties of Somatic Cancer Mutations in the S4 Transmembrane Segment of the Human Voltage-Gated Proton Channel hH(V)1	10.3390/biom15020156	jardinBiophysicalPropertiesSomatic2025
 40090010	Yang	2025	Blood	Blunted CD40-responsive enhancer activation in CREBBP-mutant lymphomas can be restored by enforced CD4 T-cell engagement	10.1182/blood.2024026664	
 42164506	Schultz	2026	Front Immunol	T-cell lymphoma-associated STAT3 variants impose a type 1 regulatory-like phenotype	10.3389/fimmu.2026.1726565	schultzTcellLymphomaassociatedSTAT32026
 42496044	Aufdermauer	2026	Adv Sci (Weinh)	Cancer-Associated BCL-2 Mutants Reveal Mechanisms Towards Venetoclax Resistance	10.1002/advs.76693	aufdermauerCancerAssociatedBCL2Mutants2026
