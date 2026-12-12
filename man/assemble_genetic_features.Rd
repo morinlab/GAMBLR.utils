@@ -22,6 +22,9 @@ assemble_genetic_features(
   seg_data = NULL,
   cnv_features = NULL,
   cnv_args = list(),
+  ashm_regions = NULL,
+  ashm_counts = NULL,
+  ashm_encoding = "count",
   unassessed_value = 0,
   genome_build = "grch37",
   verbose = FALSE,
@@ -142,6 +145,25 @@ set keeps its own conventions). E.g. \code{list(unadjusted = TRUE)} adds
 genome-relative companions (\code{<feature>_unadjusted}) of the features
 measured relative to an arm; \code{list(value_scale = "log_ratio")} calls
 every sample on the log ratio, as before.}
+
+\item{ashm_regions}{Optional aSHM regions (e.g.
+\code{GAMBLR.data::somatic_hypermutation_locations_GRCh37_v0.2}), counted
+with \code{\link{count_ashm_mutations}} and added as one column per region.
+These count mutations by position, so a gene with more than one aSHM region
+gets a feature for each, unlike the gene-level \code{genes_noncoding}
+features. Counting uses \code{unannotated_maf} as given, before any
+non-coding filtering, so its non-coding rows are needed (see
+\code{\link{count_ashm_mutations}}).}
+
+\item{ashm_counts}{Optional precomputed aSHM counts (samples in rows,
+regions in columns), e.g. from \code{get_ashm_count_matrix()}, used in place
+of counting from the MAF. Takes precedence over \code{ashm_regions}.}
+
+\item{ashm_encoding}{How to encode aSHM region features: "count" (default)
+for the raw number of mutations in the region, or "presence" for
+\code{encoding_policy$noncoding} where there is any. The published cFL/dFL
+rule is neither: call \code{\link{binarise_ashm_counts}} on the "count"
+features, which needs a reference group this function doesn't know about.}
 
 \item{unassessed_value}{Value for samples whose data of a type wasn't
 assessed. Default 0, the same as assessed with no event; NA marks them

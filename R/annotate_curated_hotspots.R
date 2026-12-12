@@ -92,6 +92,22 @@
 #' @param cnv_features Optional copy number features to call (see
 #' \code{\link{get_cnv_features}}). Default NULL: the core set, as returned
 #' by \code{get_cnv_features()} without a \code{feature_set}.
+#' @param ashm_regions Optional aSHM regions (e.g.
+#' \code{GAMBLR.data::somatic_hypermutation_locations_GRCh37_v0.2}), counted
+#' with \code{\link{count_ashm_mutations}} and added as one column per region.
+#' These count mutations by position, so a gene with more than one aSHM region
+#' gets a feature for each, unlike the gene-level \code{genes_noncoding}
+#' features. Counting uses \code{unannotated_maf} as given, before any
+#' non-coding filtering, so its non-coding rows are needed (see
+#' \code{\link{count_ashm_mutations}}).
+#' @param ashm_counts Optional precomputed aSHM counts (samples in rows,
+#' regions in columns), e.g. from \code{get_ashm_count_matrix()}, used in place
+#' of counting from the MAF. Takes precedence over \code{ashm_regions}.
+#' @param ashm_encoding How to encode aSHM region features: "count" (default)
+#' for the raw number of mutations in the region, or "presence" for
+#' \code{encoding_policy$noncoding} where there is any. The published cFL/dFL
+#' rule is neither: call \code{\link{binarise_ashm_counts}} on the "count"
+#' features, which needs a reference group this function doesn't know about.
 #' @param cnv_args Optional named list of further arguments for
 #' \code{\link{segmented_data_to_cnv_status}}. By default each sample is
 #' called on its own scale (\code{value_scale = "auto"}: absolute copy number
@@ -266,6 +282,9 @@ assemble_genetic_features <- function(unannotated_maf,
                                      seg_data = NULL,
                                      cnv_features = NULL,
                                      cnv_args = list(),
+                                     ashm_regions = NULL,
+                                     ashm_counts = NULL,
+                                     ashm_encoding = "count",
                                      unassessed_value = 0,
                                      genome_build = "grch37",
                                      verbose = FALSE,
@@ -273,6 +292,12 @@ assemble_genetic_features <- function(unannotated_maf,
                                      ){
   these_samples_metadata = drop_mrna_samples(these_samples_metadata,
                                              "assemble_genetic_features")
+  # aSHM regions are counted from the MAF as given: the non-coding filtering
+  # below can replace unannotated_maf with a subset of its rows
+  ashm_maf = unannotated_maf
+  if(!ashm_encoding %in% c("count", "presence")){
+    stop("ashm_encoding must be \"count\" or \"presence\"")
+  }
   # to remove redundancy, we will drop all GENE_other for
   # the genes in genes_driver
   # to remove redundancy, we will drop all GENE_driver for
@@ -397,9 +422,29 @@ assemble_genetic_features <- function(unannotated_maf,
     genes = collapse_genes,
     suffix = ""
   )
-  drop_other = paste0(genes_driver,"_other") 
+  drop_other = paste0(genes_driver,"_other")
   status_collapse = status_collapse %>% dplyr::select(-any_of(drop_other))
-  drop_driver = paste0(genes_hotspot,"_driver") 
+  # a gene of genes_hotspot keeps GENE_hotspot and GENE_other, so GENE_driver
+  # would double count it. The hotspot alias is only given where the gene's
+  # curated entries are hotspots: where a region covers the hotspot (e.g.
+  # EZH2's Y646 inside EZH2_SET) the alias is GENE_driver instead, and dropping
+  # it would silently lose every one of that gene's driver mutations
+  if(length(genes_hotspot) > 0){
+    no_hotspot_column = genes_hotspot[
+      paste0(genes_hotspot, "_driver") %in% colnames(status_collapse) &
+      !paste0(genes_hotspot, "_hotspot") %in% colnames(status_collapse)]
+    if(length(no_hotspot_column) > 0){
+      stop("genes_hotspot gene(s) with curated driver mutations but no hotspot ",
+           "column: ", paste(no_hotspot_column, collapse = ", "),
+           ". Their curated entries aren't hotspots (a region covering the ",
+           "hotspot annotates as the region), so there is nothing to split ",
+           "them against. Put them in genes_driver to keep only their driver ",
+           "mutations, leave them out of both to count any coding mutation, ",
+           "or use return_everything = TRUE for the separate _driver and ",
+           "_other columns.")
+    }
+  }
+  drop_driver = paste0(genes_hotspot,"_driver")
   status_collapse = status_collapse %>% dplyr::select(-any_of(drop_driver))
 
   driver_cols <- grep("_driver$", colnames(status_collapse), value = TRUE)
@@ -460,6 +505,39 @@ assemble_genetic_features <- function(unannotated_maf,
     }
     status_collapse <- sv_mat
   }
+
+  # aSHM region features, joined by sample. They come from the same SSM data as
+  # the mutation columns, so they're added before mutation_cols is taken
+  if(!is.null(ashm_counts) || !is.null(ashm_regions)){
+    sample_ids <- rownames(status_collapse)
+    if(is.null(ashm_counts)){
+      if(verbose){
+        message("Counting mutations in aSHM regions with count_ashm_mutations...")
+      }
+      ashm_counts <- count_ashm_mutations(
+        maf_data = ashm_maf,
+        regions = ashm_regions,
+        these_samples_metadata = data.frame(sample_id = sample_ids),
+        verbose = verbose
+      )
+    }
+    ashm_counts <- as.data.frame(ashm_counts)
+    clash <- intersect(colnames(ashm_counts), colnames(status_collapse))
+    if(length(clash) > 0){
+      stop("aSHM region feature names clash with mutation or SV columns: ",
+           paste(clash, collapse = ", "))
+    }
+    ashm_counts <- ashm_counts[match(sample_ids, rownames(ashm_counts)), ,
+                               drop = FALSE]
+    ashm_counts[is.na(ashm_counts)] <- 0
+    if(ashm_encoding == "presence"){
+      ashm_counts[] <- lapply(ashm_counts, function(x)
+        ifelse(x > 0, encoding_policy$noncoding, 0))
+    }
+    rownames(ashm_counts) <- sample_ids
+    status_collapse <- cbind(as.data.frame(status_collapse), ashm_counts)
+  }
+
   sv_cols = intersect(names(.sv_column_mapping(sv_from_metadata)), colnames(status_collapse))
   mutation_cols = setdiff(colnames(status_collapse), sv_cols)
 
