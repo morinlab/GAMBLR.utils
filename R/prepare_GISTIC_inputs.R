@@ -3,10 +3,42 @@
 #' @param these_samples_metadata A data frame with metadata.
 #' @param projection The projection to operate on. Default is grch37.
 #' @param output_dir The path to the directory to write outputs.
-#' @param flavour Additional argument.
+#' @param source_rule How \code{\link[GAMBLR.results]{get_cn_segments}} chooses
+#' each sample's segments. Default \code{"preference"}, which reads the
+#' per-pipeline merges. Do NOT use the default \code{"cnv_master"} here: that
+#' combined merge is a separately built artifact and currently omits whole
+#' cohorts (e.g. the MOHCCN genomes), which would silently shrink the cohort.
+#' @param pipeline,priority Optional, passed to
+#' \code{\link[GAMBLR.results]{get_cn_segments}} to force or rank callers. Use
+#' these to keep a run to a single caller.
+#' @param max_segments Samples with more than this many segments are dropped
+#' before the markers file is built. Default 210, which is median + 10 IQR in
+#' the GAMBL FL genome cohort. Set to NULL to keep every sample, in which case
+#' the over-segmented ones are only warned about. The markers file is derived
+#' from segment boundaries and GISTIC takes both its resolution and its
+#' per-marker background from that grid, so a few shattered profiles otherwise
+#' set the background for the whole cohort: in the FL genomes, 12 of 530 samples
+#' held 84.7 percent of the unique marker positions. GISTIC's own
+#' \code{-maxseg} does not help, because it excludes a sample from the analysis
+#' only after the markers have been built from it.
+#' @param flavour Deprecated. Anything other than "combined" is passed as
+#' \code{pipeline}.
 #' @param overwrite Whether to overwrite the existing outputs. Default is FALSE.
+#' @param verbose Report the pipelines, seq_types and segment-count outliers in
+#' the assembled cohort. Default TRUE.
 #'
-#' @return nothing
+#' @details GISTIC estimates its background from the data it is given, and the
+#' markers file written here is derived from the segment boundaries, so the
+#' caller or platform contributing the most breakpoints sets that background.
+#' Mixing sequencing platforms or copy number callers in one run is therefore
+#' not advisable: exome calling misses focal deep deletions while over-calling
+#' overall, so a pooled run both manufactures peaks where capture is
+#' artefactual and suppresses the focal deletions that only genomes detect.
+#' Run each platform separately and compare the peak lists. This function warns
+#' when it sees more than one seq_type or pipeline.
+#'
+#' @return Invisibly, a list with the paths of the \code{seg} and
+#' \code{markers} files written.
 #' @export
 #'
 #' @examples
@@ -19,18 +51,41 @@
 #'                       "battenberg")
 #'
 #'
-#' FL_meta = get_gambl_metadata() %>% 
-#'   dplyr::filter(pathology=="FL",seq_type!="mrna")
+#' # Genomes only: one platform, and Battenberg for all but a handful of
+#' # samples once the QC gates have been applied.
+#' FL_meta = get_gambl_metadata() %>%
+#'   dplyr::filter(pathology == "FL", seq_type == "genome")
 #' prepare_gistic_inputs(FL_meta,
-#'                       "grch37",
-#'                       "/Users/rmorin/Desktop/GISTIC2/FL/",
-#'                       "battenberg")
+#'                       projection = "grch37",
+#'                       output_dir = "/Users/rmorin/Desktop/GISTIC2/FL_genome/")
+#'
+#' # Capture separately, held to a single caller
+#' FL_cap = get_gambl_metadata() %>%
+#'   dplyr::filter(pathology == "FL", seq_type == "capture")
+#' prepare_gistic_inputs(FL_cap,
+#'                       output_dir = "/Users/rmorin/Desktop/GISTIC2/FL_capture/",
+#'                       pipeline = "purecn")
 #' }
 prepare_gistic_inputs <- function(these_samples_metadata,
                                   projection = "grch37",
                                   output_dir = "/Users/rmorin/Desktop/GISTIC2/",
+                                  source_rule = "preference",
+                                  pipeline = NULL,
+                                  priority = NULL,
+                                  max_segments = 210,
                                   flavour = "combined",
-                                  overwrite = FALSE) {
+                                  overwrite = FALSE,
+                                  verbose = TRUE) {
+    if(!identical(flavour, "combined")){
+      warning("flavour is deprecated; passing it as pipeline = \"", flavour, "\"")
+      if(is.null(pipeline)) pipeline <- flavour
+    }
+    if(!is.null(max_segments)){
+      if(!is.numeric(max_segments) || length(max_segments) != 1 ||
+         is.na(max_segments) || max_segments < 1){
+        stop("max_segments must be a single positive number, or NULL")
+      }
+    }
     #check that output directory exists
     if(!dir.exists(output_dir)){
       stop("you must provide an existing path")
@@ -43,19 +98,101 @@ prepare_gistic_inputs <- function(these_samples_metadata,
         stop("If you want to clobber these, re-run with overwrite = TRUE")
       }
     }
-    # get the seg_data
-    seg_for_gistic <- get_cn_segments(
+    # get the seg_data. fill_missing_with is gone from get_cn_segments; the
+    # argument used to be passed here and made every call an error.
+    cn_args <- list(
         these_samples_metadata = these_samples_metadata,
-        flavour = flavour,
-        fill_missing_with = "avg_ploidy",
-        projection = projection
+        projection = projection,
+        source_rule = source_rule
     )
+    if(!is.null(pipeline)) cn_args$pipeline <- pipeline
+    if(!is.null(priority)) cn_args$priority <- priority
+    seg_for_gistic <- do.call(get_cn_segments, cn_args)
+    seg_for_gistic <- as.data.frame(seg_for_gistic)
     #check how many samples we have data from
     u_id = length(unique(seg_for_gistic$ID))
     print(paste("got data from",u_id,"sample IDs"))
+
+    # Drop over-segmented samples before anything downstream, because the
+    # markers file is built from segment boundaries: in the FL genome cohort 12
+    # of 530 samples (2.3%) held 84.7% of the unique marker positions, so a
+    # handful of samples were setting the resolution and the per-marker
+    # background for everyone. GISTIC's own -maxseg only removes a sample from
+    # the analysis after the markers have already been built from it.
+    if(!is.null(max_segments)){
+      per_all <- table(seg_for_gistic$ID)
+      drop_ids <- names(per_all)[per_all > max_segments]
+      if(length(drop_ids)){
+        message("dropping ", length(drop_ids), " over-segmented sample(s) ",
+                "(> max_segments = ", max_segments, " segments): ",
+                paste0(drop_ids, " (", per_all[drop_ids], ")",
+                       collapse = ", "))
+        seg_for_gistic <- seg_for_gistic[
+          !seg_for_gistic$ID %in% drop_ids, , drop = FALSE]
+        print(paste("retained", length(unique(seg_for_gistic$ID)),
+                    "sample IDs"))
+      }
+      if(!nrow(seg_for_gistic)){
+        stop("max_segments = ", max_segments, " removed every sample")
+      }
+    }
+
+    # GISTIC's background comes from the data, and the markers below come from
+    # the segment boundaries, so a mixed cohort lets the densest caller set the
+    # background. Say so rather than letting it pass silently.
+    if(verbose){
+      if("pipeline" %in% colnames(seg_for_gistic)){
+        pl <- tapply(seg_for_gistic$pipeline, seg_for_gistic$ID,
+                     function(x) x[1])
+        message("pipelines in this cohort: ",
+                paste(names(sort(table(pl), decreasing = TRUE)),
+                      sort(table(pl), decreasing = TRUE),
+                      sep = " ", collapse = ", "))
+        if(length(unique(pl)) > 1){
+          warning("more than one copy number caller in this cohort (",
+                  paste(sort(unique(pl)), collapse = ", "), "). Callers differ ",
+                  "in segment density, so the markers file and GISTIC's ",
+                  "background will be dominated by the densest one. Consider ",
+                  "pipeline = to hold the run to one caller.")
+        }
+      }
+      st <- these_samples_metadata$seq_type[
+        match(unique(seg_for_gistic$ID), these_samples_metadata$sample_id)]
+      st <- st[!is.na(st)]
+      if(length(unique(st)) > 1){
+        warning("more than one seq_type in this cohort (",
+                paste(sort(unique(st)), collapse = ", "), "). Exome copy ",
+                "number misses focal deep deletions while over-calling ",
+                "overall, so a pooled run will both manufacture and suppress ",
+                "peaks. Run the platforms separately.")
+      }
+      per <- table(seg_for_gistic$ID)
+      message("segments per sample: median ", stats::median(per), ", IQR ",
+              paste(round(stats::quantile(per, c(0.25, 0.75))), collapse = "-"),
+              ", max ", max(per))
+      # Only relevant when the caller has switched the filter off: with
+      # max_segments set, the over-segmented samples are already gone.
+      if(is.null(max_segments)){
+        cut_hi <- stats::median(per) + 10 * stats::IQR(per)
+        if(any(per > cut_hi)){
+          warning(sum(per > cut_hi), " sample(s) are heavily over-segmented ",
+                  "(> median + 10 IQR = ", round(cut_hi), " segments): ",
+                  paste(names(per)[per > cut_hi], collapse = ", "),
+                  ". These dominate the marker set and max_segments is NULL, ",
+                  "so they are kept; consider excluding them.")
+        }
+      }
+    }
+    # GISTIC wants exactly six columns. Name them: get_cn_segments now also
+    # returns "module" and "CN", so the old select(ID:log.ratio) range wrote an
+    # 8-column file with the pipeline name sitting in the num-markers slot.
+    # LOH_flag occupies that slot by GAMBL convention (GISTIC takes its markers
+    # from -mk and ignores the column), matching lcr-scripts
+    # generate_smr_inputs.R.
     seg_for_gistic <- seg_for_gistic %>%
-        dplyr::select(ID:log.ratio) %>%
-        mutate(LOH_flag = ifelse(LOH_flag == 99, 0, LOH_flag))
+        dplyr::select(ID, chrom, start, end, LOH_flag, log.ratio) %>%
+        mutate(LOH_flag = ifelse(is.na(LOH_flag) | LOH_flag == 99,
+                                 0, LOH_flag))
     print("checking for overlapping segments")
     seg_for_gistic <- check_overlap(seg_for_gistic)
 
@@ -69,24 +206,51 @@ prepare_gistic_inputs <- function(these_samples_metadata,
 
     # write to disk and make markers file
     write_tsv(seg_for_gistic, file = out_seg)
-    temp_markers <- paste0(output_dir, "temp_markers")
     print("processing for GISTIC")
-    cmd <- paste("sed '1d'", out_seg, "| cut -f2,3 > ", temp_markers)
-    system(cmd)
-    cmd <- paste("sed '1d'", out_seg, "| cut -f2,4 >> ", temp_markers)
-    system(cmd)
-    cmd <- paste("sort -V -k1,1 -k2,2nr", temp_markers, "|uniq | nl > ", markers)
-    system(cmd)
-    # sed '1d' {input.seg} | cut -f2,3 > {output.temp_markers}
-    # sed '1d' {input.seg} | cut -f2,4 >> {output.temp_markers}
-    # sort -V -k1,1 -k2,2nr {output.temp_markers} | uniq | nl > {output.markers}
+    # Markers are the unique segment boundaries. This used to shell out to
+    # sed/cut/sort/uniq/nl, which sorted positions descending within a
+    # chromosome and left nl's leading whitespace in the first column; doing it
+    # in R is deterministic, needs no coreutils, and writes clean columns.
+    mk <- unique(data.frame(
+        chrom = c(as.character(seg_for_gistic$chrom),
+                  as.character(seg_for_gistic$chrom)),
+        pos   = c(as.numeric(seg_for_gistic$start),
+                  as.numeric(seg_for_gistic$end)),
+        stringsAsFactors = FALSE
+    ))
+    chrom_order <- unique(as.character(seg_for_gistic$chrom))
+    mk <- mk[order(match(mk$chrom, chrom_order), mk$pos), , drop = FALSE]
+    mk <- data.frame(marker = paste0("mk", seq_len(nrow(mk))),
+                     chrom = mk$chrom, pos = mk$pos,
+                     stringsAsFactors = FALSE)
+    utils::write.table(mk, file = markers, sep = "\t", quote = FALSE,
+                       row.names = FALSE, col.names = FALSE)
+    print(paste("wrote", nrow(mk), "markers"))
     print("done!")
-    print("Running gistic:")
-    print("conda activate /projects/rmorin_scratch/conda_environments/30ee048690c736b4964ed302c88be45f_")
-    print("gistic2 -b /projects/rmorin/projects/gambl-repos/gambl-rmorin/gistic_test")
-    print("-seg ./inputs/all.seg -mk inputs/markers -refgene ref/grch37.refgene.mat -genegistic 1")
-    print("-broad 1 -savegene 1 -conf 0.9 -v 30 -saveseg 0 -savedata 0")
+    # GISTIC2 is only packaged for linux-64 (it needs the MATLAB Compiler
+    # Runtime), so this runs at the GSC, not on a Mac. The environment recipe
+    # and the option set below match lcr-modules/modules/gistic2.
+    message("\nTo run GISTIC on these inputs:\n\n",
+            "  # environment (linux-64 only; see ",
+            "system.file(\"extdata\", \"gistic2.yaml\", package = \"GAMBLR.utils\"))\n",
+            "  conda env create -f gistic2.yaml && conda activate gistic2\n\n",
+            "  # reference\n",
+            "  wget http://bcgsc.ca/downloads/morinlab/gistic2_references/",
+            projection, ".refgene.mat\n\n",
+            "  gistic2 -b <output_basedir> \\\n",
+            "    -seg ", out_seg, " \\\n",
+            "    -mk ", markers, " \\\n",
+            "    -refgene ", projection, ".refgene.mat \\\n",
+            "    -genegistic 1 -broad 1 -savegene 1 -conf 0.90 -v 30 ",
+            "-saveseg 0 -savedata 0 \\\n",
+            "    -gcm extreme -maxseg 5000 -brlen 0.5 -js 1 -qvt 0.5 -td 0.05\n\n",
+            "  # -maxseg 5000 drops over-segmented samples; see the warning ",
+            "above if any were flagged.\n",
+            "  # For a production run prefer the lcr-modules gistic2 module, ",
+            "which handles the\n  # reference download, several confidence ",
+            "levels and output collection.")
 
+    invisible(list(seg = out_seg, markers = markers))
 }
 
 

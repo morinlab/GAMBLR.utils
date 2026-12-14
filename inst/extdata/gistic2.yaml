@@ -1,0 +1,31 @@
+# Conda environment for GISTIC2, for the inputs written by
+# prepare_gistic_inputs().
+#
+# IMPORTANT: linux-64 only. gistic2 is distributed as a MATLAB-compiled
+# binary and pulls in the MATLAB Compiler Runtime (mcr), which has no macOS
+# or osx-arm64 build. This will not solve on a Mac -- run it at the GSC.
+#
+# The gistic2 package comes from the `hcc` channel (Holland Computing Center),
+# which must be listed before conda-forge.
+#
+# Matches lcr-modules/envs/gistic2/gistic2-2.0.23.yaml, with the pins that are
+# only there to reproduce one person's machine removed, so that the solver can
+# pick current builds of the X11/libgcc dependencies.
+#
+#   conda env create -f gistic2.yaml
+#   conda activate gistic2
+#   gistic2 --help
+#
+# Reference MAT files (not in the package):
+#   wget http://bcgsc.ca/downloads/morinlab/gistic2_references/grch37.refgene.mat
+#   wget http://bcgsc.ca/downloads/morinlab/gistic2_references/hg38.refgene.mat
+---
+name: gistic2
+channels:
+  - hcc
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - gistic2=2.0.23
+  - mcr=8.3
