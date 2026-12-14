@@ -11,8 +11,9 @@
 #' @param pipeline,priority Optional, passed to
 #' \code{\link[GAMBLR.results]{get_cn_segments}} to force or rank callers. Use
 #' these to keep a run to a single caller.
-#' @param max_segments Samples with more than this many segments are dropped
-#' before the markers file is built. Default 210, which is median + 10 IQR in
+#' @param max_segments Samples with more than this many real segments are
+#' dropped before the markers file is built; filler (dummy) segments are not
+#' counted, since they roughly double every sample's total. Default 210, which is median + 10 IQR in
 #' the GAMBL FL genome cohort. Set to NULL to keep every sample, in which case
 #' the over-segmented ones are only warned about. The markers file is derived
 #' from segment boundaries and GISTIC takes both its resolution and its
@@ -21,8 +22,9 @@
 #' held 84.7 percent of the unique marker positions. GISTIC's own
 #' \code{-maxseg} does not help, because it excludes a sample from the analysis
 #' only after the markers have been built from it.
-#' @param min_segment_length Segments shorter than this many bases are dropped.
-#' Default 1000; NULL keeps them. Sub-kilobase segments are calling or merge
+#' @param min_segment_length Real segments shorter than this many bases are
+#' dropped; filler (dummy) segments are exempt, since dropping a short one
+#' would reopen the gap it was written to close. Default 1000; NULL keeps them. Sub-kilobase segments are calling or merge
 #' artifacts rather than biology, and GISTIC dies on them: a recurrent 21 base
 #' interval at chr3:196318471-196318492, carried by 5 of the FL genomes at log
 #' ratios up to 3.32, became an amplification peak bracketed by two markers 21
@@ -132,7 +134,8 @@ prepare_gistic_inputs <- function(these_samples_metadata,
     cn_args <- list(
         these_samples_metadata = these_samples_metadata,
         projection = projection,
-        source_rule = source_rule
+        source_rule = source_rule,
+        keep_dummy_segments = TRUE
     )
     if(!is.null(pipeline)) cn_args$pipeline <- pipeline
     if(!is.null(priority)) cn_args$priority <- priority
@@ -149,7 +152,13 @@ prepare_gistic_inputs <- function(these_samples_metadata,
     # background for everyone. GISTIC's own -maxseg only removes a sample from
     # the analysis after the markers have already been built from it.
     if(!is.null(max_segments)){
-      per_all <- table(seg_for_gistic$ID)
+      # count real segments only: filler segments are added to give gap-free
+      # coverage and would otherwise roughly double every sample's count,
+      # pushing ordinary samples past the threshold
+      real_only <- if("dummy_segment" %in% colnames(seg_for_gistic)){
+        seg_for_gistic[!seg_for_gistic$dummy_segment %in% 1, , drop = FALSE]
+      } else seg_for_gistic
+      per_all <- table(real_only$ID)
       drop_ids <- names(per_all)[per_all > max_segments]
       if(length(drop_ids)){
         message("dropping ", length(drop_ids), " over-segmented sample(s) ",
@@ -218,8 +227,13 @@ prepare_gistic_inputs <- function(these_samples_metadata,
     # LOH_flag occupies that slot by GAMBL convention (GISTIC takes its markers
     # from -mk and ignores the column), matching lcr-scripts
     # generate_smr_inputs.R.
+    # dummy_segment is carried through the filters below and dropped before
+    # writing: the filler is what gives every sample gap-free coverage, so the
+    # length filter must not touch it.
+    has_dummy <- "dummy_segment" %in% colnames(seg_for_gistic)
     seg_for_gistic <- seg_for_gistic %>%
-        dplyr::select(ID, chrom, start, end, LOH_flag, log.ratio) %>%
+        dplyr::select(ID, chrom, start, end, LOH_flag, log.ratio,
+                      dplyr::any_of("dummy_segment")) %>%
         mutate(LOH_flag = ifelse(is.na(LOH_flag) | LOH_flag == 99,
                                  0, LOH_flag))
 
@@ -231,6 +245,10 @@ prepare_gistic_inputs <- function(these_samples_metadata,
     if(!is.null(min_segment_length)){
       too_short <- (seg_for_gistic$end - seg_for_gistic$start) <
         min_segment_length
+      # filler segments are exempt: dropping a short one reopens the gap it
+      # was written to close, and GISTIC discards any marker that is NA in any
+      # sample
+      if(has_dummy) too_short <- too_short & !seg_for_gistic$dummy_segment %in% 1
       if(any(too_short)){
         message("dropping ", sum(too_short), " segment(s) shorter than ",
                 "min_segment_length = ", min_segment_length, " bp, from ",
@@ -258,6 +276,18 @@ prepare_gistic_inputs <- function(these_samples_metadata,
       }
     }
 
+    if(has_dummy){
+      message("coverage: ", sum(seg_for_gistic$dummy_segment %in% 1),
+              " filler segment(s) of ", nrow(seg_for_gistic),
+              " give every sample gap-free coverage")
+      seg_for_gistic <- dplyr::select(seg_for_gistic, -dummy_segment)
+    } else {
+      warning("these segments have no dummy_segment column, so per-sample ",
+              "coverage has gaps. GISTIC discards any marker that is NA in ",
+              "any sample: with the FL genomes that threw away 44% of the ",
+              "marker grid. Regenerate the merge with merge_segs_per_tool.py ",
+              "--fill-gaps.")
+    }
     print("checking for overlapping segments")
     seg_for_gistic <- check_overlap(seg_for_gistic)
 
@@ -283,10 +313,21 @@ prepare_gistic_inputs <- function(these_samples_metadata,
                   as.numeric(seg_for_gistic$end)),
         stringsAsFactors = FALSE
     ))
-    chrom_order <- unique(as.character(seg_for_gistic$chrom))
-    mk <- mk[order(match(mk$chrom, chrom_order), mk$pos), , drop = FALSE]
+    # Sort numerically, then X/Y. Ordering by first appearance in the seg file
+    # gave 1..9, X, 10.. because chrom is character, and GISTIC answers that
+    # with "Markers in markersfile require sorting!".
+    chrom_rank <- suppressWarnings(as.numeric(mk$chrom))
+    chrom_rank[mk$chrom == "X"] <- 23
+    chrom_rank[mk$chrom == "Y"] <- 24
+    chrom_rank[is.na(chrom_rank)] <- 99
+    mk <- mk[order(chrom_rank, mk$pos), , drop = FALSE]
+
     mk <- data.frame(marker = paste0("mk", seq_len(nrow(mk))),
-                     chrom = mk$chrom, pos = mk$pos,
+                     chrom = mk$chrom,
+                     # format() rather than the numeric column: write.table
+                     # wrote round positions in scientific notation (3.8e+07),
+                     # which GISTIC cannot read as a coordinate.
+                     pos = format(mk$pos, scientific = FALSE, trim = TRUE),
                      stringsAsFactors = FALSE)
     utils::write.table(mk, file = markers, sep = "\t", quote = FALSE,
                        row.names = FALSE, col.names = FALSE)

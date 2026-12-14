@@ -36,8 +36,9 @@ cohorts (e.g. the MOHCCN genomes), which would silently shrink the cohort.}
 \code{\link[GAMBLR.results]{get_cn_segments}} to force or rank callers. Use
 these to keep a run to a single caller.}
 
-\item{max_segments}{Samples with more than this many segments are dropped
-before the markers file is built. Default 210, which is median + 10 IQR in
+\item{max_segments}{Samples with more than this many real segments are
+dropped before the markers file is built; filler (dummy) segments are not
+counted, since they roughly double every sample's total. Default 210, which is median + 10 IQR in
 the GAMBL FL genome cohort. Set to NULL to keep every sample, in which case
 the over-segmented ones are only warned about. The markers file is derived
 from segment boundaries and GISTIC takes both its resolution and its
@@ -47,8 +48,9 @@ held 84.7 percent of the unique marker positions. GISTIC's own
 \code{-maxseg} does not help, because it excludes a sample from the analysis
 only after the markers have been built from it.}
 
-\item{min_segment_length}{Segments shorter than this many bases are dropped.
-Default 1000; NULL keeps them. Sub-kilobase segments are calling or merge
+\item{min_segment_length}{Real segments shorter than this many bases are
+dropped; filler (dummy) segments are exempt, since dropping a short one
+would reopen the gap it was written to close. Default 1000; NULL keeps them. Sub-kilobase segments are calling or merge
 artifacts rather than biology, and GISTIC dies on them: a recurrent 21 base
 interval at chr3:196318471-196318492, carried by 5 of the FL genomes at log
 ratios up to 3.32, became an amplification peak bracketed by two markers 21
