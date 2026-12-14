@@ -12,6 +12,8 @@ prepare_gistic_inputs(
   pipeline = NULL,
   priority = NULL,
   max_segments = 210,
+  min_segment_length = 1000,
+  cap_log_ratio = 3,
   flavour = "combined",
   overwrite = FALSE,
   verbose = TRUE
@@ -44,6 +46,23 @@ set the background for the whole cohort: in the FL genomes, 12 of 530 samples
 held 84.7 percent of the unique marker positions. GISTIC's own
 \code{-maxseg} does not help, because it excludes a sample from the analysis
 only after the markers have been built from it.}
+
+\item{min_segment_length}{Segments shorter than this many bases are dropped.
+Default 1000; NULL keeps them. Sub-kilobase segments are calling or merge
+artifacts rather than biology, and GISTIC dies on them: a recurrent 21 base
+interval at chr3:196318471-196318492, carried by 5 of the FL genomes at log
+ratios up to 3.32, became an amplification peak bracketed by two markers 21
+bases apart, and scoring it raised a floating point exception. In that cohort
+the default removed 60 of 32847 segments (0.18 percent), the shortest
+surviving segment being 1002 bases.}
+
+\item{cap_log_ratio}{Log ratios are clamped to plus or minus this value.
+Default 3; NULL leaves them alone. A homozygous deletion has no finite log
+ratio, so callers emit a sentinel instead (-10 occurs 20 times in the FL
+genomes) and GISTIC reads it as a measured amplitude, letting a handful of
+segments dominate the deletion scores. Capping keeps the event at full
+confidence rather than discarding it; the default touched 47 segments (0.14
+percent) of the FL genomes.}
 
 \item{flavour}{Deprecated. Anything other than "combined" is passed as
 \code{pipeline}.}

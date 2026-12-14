@@ -21,6 +21,21 @@
 #' held 84.7 percent of the unique marker positions. GISTIC's own
 #' \code{-maxseg} does not help, because it excludes a sample from the analysis
 #' only after the markers have been built from it.
+#' @param min_segment_length Segments shorter than this many bases are dropped.
+#' Default 1000; NULL keeps them. Sub-kilobase segments are calling or merge
+#' artifacts rather than biology, and GISTIC dies on them: a recurrent 21 base
+#' interval at chr3:196318471-196318492, carried by 5 of the FL genomes at log
+#' ratios up to 3.32, became an amplification peak bracketed by two markers 21
+#' bases apart, and scoring it raised a floating point exception. In that cohort
+#' the default removed 60 of 32847 segments (0.18 percent), the shortest
+#' surviving segment being 1002 bases.
+#' @param cap_log_ratio Log ratios are clamped to plus or minus this value.
+#' Default 3; NULL leaves them alone. A homozygous deletion has no finite log
+#' ratio, so callers emit a sentinel instead (-10 occurs 20 times in the FL
+#' genomes) and GISTIC reads it as a measured amplitude, letting a handful of
+#' segments dominate the deletion scores. Capping keeps the event at full
+#' confidence rather than discarding it; the default touched 47 segments (0.14
+#' percent) of the FL genomes.
 #' @param flavour Deprecated. Anything other than "combined" is passed as
 #' \code{pipeline}.
 #' @param overwrite Whether to overwrite the existing outputs. Default is FALSE.
@@ -73,6 +88,8 @@ prepare_gistic_inputs <- function(these_samples_metadata,
                                   pipeline = NULL,
                                   priority = NULL,
                                   max_segments = 210,
+                                  min_segment_length = 1000,
+                                  cap_log_ratio = 3,
                                   flavour = "combined",
                                   overwrite = FALSE,
                                   verbose = TRUE) {
@@ -84,6 +101,18 @@ prepare_gistic_inputs <- function(these_samples_metadata,
       if(!is.numeric(max_segments) || length(max_segments) != 1 ||
          is.na(max_segments) || max_segments < 1){
         stop("max_segments must be a single positive number, or NULL")
+      }
+    }
+    if(!is.null(min_segment_length)){
+      if(!is.numeric(min_segment_length) || length(min_segment_length) != 1 ||
+         is.na(min_segment_length) || min_segment_length < 0){
+        stop("min_segment_length must be a single non-negative number, or NULL")
+      }
+    }
+    if(!is.null(cap_log_ratio)){
+      if(!is.numeric(cap_log_ratio) || length(cap_log_ratio) != 1 ||
+         is.na(cap_log_ratio) || cap_log_ratio <= 0){
+        stop("cap_log_ratio must be a single positive number, or NULL")
       }
     }
     #check that output directory exists
@@ -193,6 +222,42 @@ prepare_gistic_inputs <- function(these_samples_metadata,
         dplyr::select(ID, chrom, start, end, LOH_flag, log.ratio) %>%
         mutate(LOH_flag = ifelse(is.na(LOH_flag) | LOH_flag == 99,
                                  0, LOH_flag))
+
+    # Sub-kilobase "segments" are calling or merge artifacts, not biology, and
+    # they crash GISTIC: a recurrent 21 bp interval at chr3:196318471-196318492
+    # carried by 5 FL genomes at log ratios up to 3.32 became an amplification
+    # peak whose two flanking markers were 21 bp apart, and scoring it raised a
+    # floating point exception. Several other chromosomes hold the same trap.
+    if(!is.null(min_segment_length)){
+      too_short <- (seg_for_gistic$end - seg_for_gistic$start) <
+        min_segment_length
+      if(any(too_short)){
+        message("dropping ", sum(too_short), " segment(s) shorter than ",
+                "min_segment_length = ", min_segment_length, " bp, from ",
+                length(unique(seg_for_gistic$ID[too_short])), " sample(s)")
+        seg_for_gistic <- seg_for_gistic[!too_short, , drop = FALSE]
+      }
+    }
+
+    # Extreme log ratios carry far more weight than they deserve. A homozygous
+    # deletion has no finite log ratio, so the callers emit a sentinel (-10
+    # appears 20 times in the FL genomes); GISTIC reads that as a measured
+    # amplitude and lets it dominate the deletion scores. Cap rather than drop,
+    # so the event is still counted at full confidence.
+    if(!is.null(cap_log_ratio)){
+      n_cap <- sum(abs(seg_for_gistic$log.ratio) > cap_log_ratio,
+                   na.rm = TRUE)
+      if(n_cap){
+        message("capping ", n_cap, " segment(s) with |log.ratio| > ",
+                cap_log_ratio, " (range ",
+                round(min(seg_for_gistic$log.ratio), 2), " to ",
+                round(max(seg_for_gistic$log.ratio), 2), ")")
+        seg_for_gistic$log.ratio <- pmax(pmin(seg_for_gistic$log.ratio,
+                                              cap_log_ratio),
+                                         -cap_log_ratio)
+      }
+    }
+
     print("checking for overlapping segments")
     seg_for_gistic <- check_overlap(seg_for_gistic)
 
@@ -230,25 +295,34 @@ prepare_gistic_inputs <- function(these_samples_metadata,
     # GISTIC2 is only packaged for linux-64 (it needs the MATLAB Compiler
     # Runtime), so this runs at the GSC, not on a Mac. The environment recipe
     # and the option set below match lcr-modules/modules/gistic2.
+    refgene_mat <- switch(projection,
+        grch37 = "hg19.UCSC.add_miR.140312.refgene.mat",
+        hg19   = "hg19.UCSC.add_miR.140312.refgene.mat",
+        hg38   = "hg38.UCSC.add_miR.160920.refgene.mat",
+        grch38 = "hg38.UCSC.add_miR.160920.refgene.mat",
+        paste0("<no bundled MAT known for projection ", projection, ">"))
     message("\nTo run GISTIC on these inputs:\n\n",
             "  # environment (linux-64 only; see ",
             "system.file(\"extdata\", \"gistic2.yaml\", package = \"GAMBLR.utils\"))\n",
             "  conda env create -f gistic2.yaml && conda activate gistic2\n\n",
-            "  # reference\n",
-            "  wget http://bcgsc.ca/downloads/morinlab/gistic2_references/",
-            projection, ".refgene.mat\n\n",
+            "  # reference: ships with the conda package. The morinlab\n",
+            "  # gistic2_references download that lcr-modules wgets now\n",
+            "  # returns 403, so use the bundled files instead.\n",
+            "  REFGENE=$CONDA_PREFIX/share/gistic2-2.0.23-1/refgenefiles/",
+            refgene_mat, "\n\n",
             "  gistic2 -b <output_basedir> \\\n",
             "    -seg ", out_seg, " \\\n",
             "    -mk ", markers, " \\\n",
-            "    -refgene ", projection, ".refgene.mat \\\n",
+            "    -refgene $REFGENE \\\n",
             "    -genegistic 1 -broad 1 -savegene 1 -conf 0.90 -v 30 ",
             "-saveseg 0 -savedata 0 \\\n",
             "    -gcm extreme -maxseg 5000 -brlen 0.5 -js 1 -qvt 0.5 -td 0.05\n\n",
             "  # -maxseg 5000 drops over-segmented samples; see the warning ",
             "above if any were flagged.\n",
             "  # For a production run prefer the lcr-modules gistic2 module, ",
-            "which handles the\n  # reference download, several confidence ",
-            "levels and output collection.")
+            "which sweeps several\n  # confidence levels and collects the ",
+            "outputs -- but patch its _gistic2_download_ref\n  # rule first, ",
+            "since the URL it wgets is dead.")
 
     invisible(list(seg = out_seg, markers = markers))
 }
