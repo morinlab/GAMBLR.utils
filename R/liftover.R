@@ -24,7 +24,6 @@
 #'
 #' @rawNamespace import(S4Vectors, except = c("merge", "second", "first", "union", "intersect", "setdiff", "setequal", "rename", "expand", "head", "tail", "end", "start"))
 #' @rawNamespace import(GenomicRanges, except = c("start", "end", "merge", "shift", "union", "intersect", "setdiff", "reduce", "trim"))
-#' @rawNamespace import(rtracklayer, except = c("start", "end"))
 #' @import dplyr tidyr readr GAMBLR.data
 #' @export
 #'
@@ -73,6 +72,16 @@ liftover = function(
         mode = intersect(mode,c("seg","maf","bed", "bedpe"))
         message("inferred class for setting mode:", mode)
         data_df = strip_genomic_classes(data_df)
+    }
+    # rtracklayer is no longer imported wholesale: loading its namespace cost
+    # over two minutes of CPU at library() time on the GSC, which every caller
+    # paid whether or not they ever lifted anything over. The first liftover()
+    # of a session pays it here instead, and that looks like a hang, so say so.
+    if(!"rtracklayer" %in% loadedNamespaces()){
+        message(
+            "loading rtracklayer, which can take a few minutes on a shared ",
+            "filesystem such as the GSC's; later calls in this session are fast"
+        )
     }
     if(target_build == "grch37" | target_build == "hg19") {
         chain <- rtracklayer::import.chain(

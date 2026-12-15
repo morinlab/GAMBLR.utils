@@ -39,7 +39,7 @@
 #' @return list
 #'
 #' @importFrom stats qnorm
-#' @import dplyr ggpubr readr tidyr ggplot2
+#' @import dplyr readr tidyr ggplot2
 #' @export
 #'
 #' @examples
@@ -472,7 +472,7 @@ FtestCNV = function(
             )
         )
 
-    GRAPH <- ggarrange(
+    GRAPH <- ggpubr::ggarrange(
         p_left,
         p_mid,
         p_right,

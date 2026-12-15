@@ -53,7 +53,6 @@ utils::globalVariables(c(
 #'       samples in the dataset carried that gene's mutation.}
 #'   }
 #'
-#' @importFrom AnnotationDbi mapIds
 #' @export
 #'
 #' @examples
@@ -358,7 +357,6 @@ check_lymphgen_genes <- function(genes, feature_matrix) {
 #'   encoding lists.
 #'
 #' @import dplyr tidyr readr
-#' @importFrom AnnotationDbi mapIds
 #' @export
 #'
 #' @examples
