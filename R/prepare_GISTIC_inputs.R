@@ -10,7 +10,9 @@
 #' cohorts (e.g. the MOHCCN genomes), which would silently shrink the cohort.
 #' @param pipeline,priority Optional, passed to
 #' \code{\link[GAMBLR.results]{get_cn_segments}} to force or rank callers. Use
-#' these to keep a run to a single caller.
+#' these to keep a run to a single caller. Naming a \code{pipeline} supersedes
+#' \code{source_rule}, which is then not passed on: the two are mutually
+#' exclusive in \code{get_cn_segments}.
 #' @param max_segments Samples with more than this many real segments are
 #' dropped before the markers file is built; filler (dummy) segments are not
 #' counted, since they roughly double every sample's total. Default 210, which is median + 10 IQR in
@@ -134,10 +136,17 @@ prepare_gistic_inputs <- function(these_samples_metadata,
     cn_args <- list(
         these_samples_metadata = these_samples_metadata,
         projection = projection,
-        source_rule = source_rule,
         keep_dummy_segments = TRUE
     )
-    if(!is.null(pipeline)) cn_args$pipeline <- pipeline
+    # get_cn_segments takes pipeline or source_rule, never both: naming one
+    # caller supersedes any rule for choosing among several. Passing both made
+    # every pipeline = call an error ("give pipeline or source_rule, not both"),
+    # so holding a run to one caller was impossible.
+    if(!is.null(pipeline)){
+      cn_args$pipeline <- pipeline
+    } else {
+      cn_args$source_rule <- source_rule
+    }
     if(!is.null(priority)) cn_args$priority <- priority
     seg_for_gistic <- do.call(get_cn_segments, cn_args)
     seg_for_gistic <- as.data.frame(seg_for_gistic)

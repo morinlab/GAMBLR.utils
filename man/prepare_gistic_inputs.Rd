@@ -34,7 +34,9 @@ cohorts (e.g. the MOHCCN genomes), which would silently shrink the cohort.}
 
 \item{pipeline, priority}{Optional, passed to
 \code{\link[GAMBLR.results]{get_cn_segments}} to force or rank callers. Use
-these to keep a run to a single caller.}
+these to keep a run to a single caller. Naming a \code{pipeline} supersedes
+\code{source_rule}, which is then not passed on: the two are mutually
+exclusive in \code{get_cn_segments}.}
 
 \item{max_segments}{Samples with more than this many real segments are
 dropped before the markers file is built; filler (dummy) segments are not
