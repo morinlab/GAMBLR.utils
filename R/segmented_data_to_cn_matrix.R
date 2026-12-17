@@ -427,8 +427,8 @@ segmented_data_to_cn_matrix = function(seg_data,
       all_lengths = pull(length_df,cb.end)
       names(all_lengths) = pull(length_df,cb.chromosome)
 
-      bin_df = GenomicDistributions::binChroms(binCount = n_bins_split,
-                                               chromSizes=all_lengths)
+      bin_df = .bin_chroms(binCount = n_bins_split,
+                          chromSizes = all_lengths)
 
     }else if(genome_build=="hg38"){
       length_df = GAMBLR.data::cytobands_hg38 %>%
@@ -437,8 +437,8 @@ segmented_data_to_cn_matrix = function(seg_data,
         group_by(cb.chromosome) %>% slice_max(cb.end)
       all_lengths = pull(length_df,cb.end)
       names(all_lengths) = pull(length_df,cb.chromosome)
-      bin_df = GenomicDistributions::binChroms(binCount = n_bins_split,
-                                               chromSizes=all_lengths)
+      bin_df = .bin_chroms(binCount = n_bins_split,
+                          chromSizes = all_lengths)
 
     }else{
       stop(paste("genome build not supported or not specified:",genome_build))
@@ -588,4 +588,48 @@ segmented_data_to_cn_matrix = function(seg_data,
     cn_matrix = round(cn_matrix)
   }
   return(cn_matrix)
+}
+
+
+#' Split each chromosome into approximately equal-width bins
+#'
+#' @description Internal replacement for GenomicDistributions::binChroms(), which pulled in 47
+#' recursive dependencies for this one call. The arithmetic is reproduced exactly, including the
+#' round() calls, the one-bin floor for short contigs and the cumulative-breaks construction, so
+#' the bins are byte-identical to the ones the package produced and existing results do not shift.
+#' Note that the returned bin count only approximates binCount, exactly as before.
+#'
+#' @param binCount Approximate total number of bins across all contigs.
+#' @param chromSizes Named numeric vector of contig lengths.
+#'
+#' @return data.table with columns idCol, start, end, id, binID and ubinID, keyed on id.
+#'
+#' @noRd
+.bin_chroms = function(binCount, chromSizes){
+    if(!is.numeric(chromSizes) || is.null(names(chromSizes))){
+        stop("chromSizes must be a named numeric vector of contig lengths")
+    }
+    start = rep(1, length(chromSizes))
+    end = as.numeric(chromSizes)
+
+    binSize = round(sum(end - start) / binCount)
+    n = round((end - start) / binSize)
+    n[n == 0] = 1                       # a contig shorter than one bin still gets one
+    binSizeByChrom = (end - start) / n
+
+    # one more break than bins per contig; the extra break per contig is dropped below
+    breaks = round(unlist(lapply(n, function(x) seq(from = 0, to = x))) *
+                       rep(binSizeByChrom, n + 1))
+    endpoints = cumsum(n + 1)
+    startpoints = c(1, endpoints[-length(endpoints)] + 1)
+
+    binned = data.table::data.table(
+        start  = breaks[-endpoints] + 1,
+        end    = breaks[-startpoints],
+        id     = rep(seq_along(start), n),
+        binID  = unlist(lapply(n, function(x) seq(from = 1, to = x))),
+        ubinID = seq_along(breaks[-startpoints]),
+        key    = "id"
+    )
+    data.table::data.table(idCol = rep(names(chromSizes), n), binned)
 }
