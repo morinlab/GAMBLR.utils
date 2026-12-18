@@ -29,7 +29,7 @@ samples in the dataset carried that gene's mutation.}
 \description{
 Validate a set of HGNC gene symbols against the genes
 available in a \code{lymphgen_to_dlbclone()} feature matrix, and
-identify any outdated symbols using the \pkg{org.Hs.eg.db} alias table.
+identify any outdated symbols using the bundled \link[GAMBLR.data:gene_aliases]{GAMBLR.data::gene_aliases} map.
 }
 \details{
 For each requested gene the function reports one of three statuses:
@@ -42,7 +42,7 @@ all count as a match for the gene \code{MYD88}.
 alias; a suggested replacement is returned
 (e.g. \code{HIST1H1C} -> \code{H1-2}).
 \item \strong{unknown} - the symbol was not found as either a current HGNC
-name or any known alias in \pkg{org.Hs.eg.db}.
+name or any known alias in \link[GAMBLR.data:gene_aliases]{GAMBLR.data::gene_aliases}.
 }
 
 The function always prints a one-line summary and, for \code{alias} and

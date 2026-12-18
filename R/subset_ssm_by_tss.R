@@ -117,16 +117,15 @@ get_gene_tss = function(genes = NULL, genome_build = "grch37", window = NULL,
     names(found) = found
     todo = setdiff(genes, found)
     if(length(todo) > 0){
-      org = org.Hs.eg.db::org.Hs.eg.db
-      # mapIds() stops when none of the keys are valid (e.g. only retired symbols such as HIST1H1B in hg38), rather
-      # than returning NA for them
-      map_ids = function(keys, keytype){
-        tryCatch(suppressMessages(AnnotationDbi::mapIds(org, keys, "ENTREZID", keytype, multiVals = "first")),
-                 error = function(e) stats::setNames(rep(NA_character_, length(keys)), keys))
-      }
-      eg = map_ids(todo, "SYMBOL")
+      # Current symbol first, then alias, the order mapIds() was called in here.
+      # The order matters: 0.4% of current symbols are also an alias of a
+      # different gene (RPS12 is an alias of MRPS12, LRP10 of LRP4), and an
+      # alias-first lookup resolves those to the wrong gene. No tryCatch is
+      # needed now: a table lookup returns NA for keys it does not know, where
+      # mapIds() raised an error when none of the keys were valid.
+      eg = lookup_gene_ids(todo, from = "symbol", to = "entrez")
       if(any(is.na(eg))){
-        eg[is.na(eg)] = map_ids(todo[is.na(eg)], "ALIAS")
+        eg[is.na(eg)] = lookup_gene_ids(todo[is.na(eg)], from = "alias", to = "entrez")
       }
       by_entrez = tab$gene[match(eg, tab$entrez)]
       for(i in seq_along(todo)){

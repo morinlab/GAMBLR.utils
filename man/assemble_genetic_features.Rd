@@ -22,6 +22,10 @@ assemble_genetic_features(
   seg_data = NULL,
   cnv_features = NULL,
   cnv_args = list(),
+  lof_features = NULL,
+  ashm_regions = NULL,
+  ashm_counts = NULL,
+  ashm_encoding = "count",
   unassessed_value = 0,
   genome_build = "grch37",
   verbose = FALSE,
@@ -142,6 +146,54 @@ set keeps its own conventions). E.g. \code{list(unadjusted = TRUE)} adds
 genome-relative companions (\code{<feature>_unadjusted}) of the features
 measured relative to an arm; \code{list(value_scale = "log_ratio")} calls
 every sample on the log ratio, as before.}
+
+\item{lof_features}{Optional named list defining union
+("deletion or truncating mutation") features for two-hit tumour
+suppressors, one output column \code{<name>_LOF} per entry. Each entry is
+either the name of a copy number feature
+(\code{list(PTEN = "PTEN_loss")}, with the gene taken from the entry
+name), or a list with \code{cnv} (one or more copy number feature names)
+and optionally \code{genes} (the gene symbols whose truncating mutations
+count; by default the entry name, run through
+\code{\link{expand_gene_aliases}}). The union \strong{replaces} its
+constituents: the copy number columns and the gene's mutation columns are
+dropped, so the locus is represented once.
+
+Only truncating mutations count (\code{vc_truncating}: nonsense, splice
+site and frameshift), on the reasoning that a missense variant is not
+comparable evidence of loss of function to a deletion. The column takes
+\code{encoding_policy$coding} where there is a truncating mutation and
+otherwise the copy number feature's own value, so a deeper deletion still
+outranks a single-copy loss.
+
+This mainly buys portability across sequencing platforms: exome copy
+number calling misses focal deep deletions, so a deletion-only feature is
+systematically under-called in capture data while the mutation arm is
+not. For example, in GAMBL FL the LCOR locus is deleted in 16.0\\% of
+genomes but only 9.6\\% of exomes; as a union feature the two come out at
+18.4\\% and 15.8\\%. Note that LCOR's mutations are annotated under both
+\code{LCOR} and the withdrawn symbol \code{C10orf12} (hence the alias
+expansion), and that the \code{C10orf12_loss} copy number feature covers
+only the 4.5 kb C10orf12 interval, not the whole 148 kb LCOR gene.}
+
+\item{ashm_regions}{Optional aSHM regions (e.g.
+\code{GAMBLR.data::somatic_hypermutation_locations_GRCh37_v0.2}), counted
+with \code{\link{count_ashm_mutations}} and added as one column per region.
+These count mutations by position, so a gene with more than one aSHM region
+gets a feature for each, unlike the gene-level \code{genes_noncoding}
+features. Counting uses \code{unannotated_maf} as given, before any
+non-coding filtering, so its non-coding rows are needed (see
+\code{\link{count_ashm_mutations}}).}
+
+\item{ashm_counts}{Optional precomputed aSHM counts (samples in rows,
+regions in columns), e.g. from \code{get_ashm_count_matrix()}, used in place
+of counting from the MAF. Takes precedence over \code{ashm_regions}.}
+
+\item{ashm_encoding}{How to encode aSHM region features: "count" (default)
+for the raw number of mutations in the region, or "presence" for
+\code{encoding_policy$noncoding} where there is any. The published cFL/dFL
+rule is neither: call \code{\link{binarise_ashm_counts}} on the "count"
+features, which needs a reference group this function doesn't know about.}
 
 \item{unassessed_value}{Value for samples whose data of a type wasn't
 assessed. Default 0, the same as assessed with no event; NA marks them

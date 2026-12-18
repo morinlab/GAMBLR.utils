@@ -16,7 +16,7 @@ utils::globalVariables(c(
 #'
 #' @description Validate a set of HGNC gene symbols against the genes
 #' available in a \code{lymphgen_to_dlbclone()} feature matrix, and
-#' identify any outdated symbols using the \pkg{org.Hs.eg.db} alias table.
+#' identify any outdated symbols using the bundled [GAMBLR.data::gene_aliases] map.
 #'
 #' @details
 #' For each requested gene the function reports one of three statuses:
@@ -29,7 +29,7 @@ utils::globalVariables(c(
 #'   alias; a suggested replacement is returned
 #'   (e.g. `HIST1H1C` -> `H1-2`).
 #' * **unknown** - the symbol was not found as either a current HGNC
-#'   name or any known alias in \pkg{org.Hs.eg.db}.
+#'   name or any known alias in [GAMBLR.data::gene_aliases].
 #'
 #' The function always prints a one-line summary and, for `alias` and
 #' `unknown` cases, a detailed breakdown. The return value is invisibly
@@ -53,7 +53,6 @@ utils::globalVariables(c(
 #'       samples in the dataset carried that gene's mutation.}
 #'   }
 #'
-#' @importFrom AnnotationDbi mapIds
 #' @export
 #'
 #' @examples
@@ -106,28 +105,20 @@ check_lymphgen_genes <- function(genes, feature_matrix) {
 
   if (length(missing) > 0) {
     # Step 1: resolve each missing symbol as a known alias -> ENTREZ ID
-    entrez_by_alias <- suppressMessages(
-      AnnotationDbi::mapIds(
-        org.Hs.eg.db::org.Hs.eg.db,
-        keys      = missing,
-        column    = "ENTREZID",
-        keytype   = "ALIAS",
-        multiVals = "first"
-      )
+    entrez_by_alias <- lookup_gene_ids(
+      missing,
+      from = "alias",
+      to   = "entrez"
     )
 
     # Step 2: for resolved aliases, look up the current HGNC symbol
     alias_to_entrez <- entrez_by_alias[!is.na(entrez_by_alias)]
 
     if (length(alias_to_entrez) > 0) {
-      entrez_to_symbol <- suppressMessages(
-        AnnotationDbi::mapIds(
-          org.Hs.eg.db::org.Hs.eg.db,
-          keys      = unname(alias_to_entrez),
-          column    = "SYMBOL",
-          keytype   = "ENTREZID",
-          multiVals = "first"
-        )
+      entrez_to_symbol <- lookup_gene_ids(
+        unname(alias_to_entrez),
+        from = "entrez",
+        to   = "symbol"
       )
       # alias_map: old symbol -> current symbol
       alias_map <- setNames(
@@ -254,7 +245,7 @@ check_lymphgen_genes <- function(genes, feature_matrix) {
 #'
 #' ## ENTREZ ID mapping
 #' All ENTREZ IDs are converted to HGNC gene symbols via
-#' \pkg{org.Hs.eg.db}. Genes that cannot be mapped are silently dropped.
+#' [GAMBLR.data::gene_symbols]. Genes that cannot be mapped are silently dropped.
 #'
 #' When `genes` is provided the output is further subset. Any symbol not
 #' found in the matrix is automatically checked via
@@ -358,7 +349,6 @@ check_lymphgen_genes <- function(genes, feature_matrix) {
 #'   encoding lists.
 #'
 #' @import dplyr tidyr readr
-#' @importFrom AnnotationDbi mapIds
 #' @export
 #'
 #' @examples
@@ -474,14 +464,10 @@ lymphgen_to_dlbclone <- function(
     )
   }
 
-  symbol_map <- suppressMessages(
-    AnnotationDbi::mapIds(
-      org.Hs.eg.db::org.Hs.eg.db,
-      keys      = all_entrez,
-      column    = "SYMBOL",
-      keytype   = "ENTREZID",
-      multiVals = "first"
-    )
+  symbol_map <- lookup_gene_ids(
+    all_entrez,
+    from = "entrez",
+    to   = "symbol"
   )
   symbol_map <- symbol_map[!is.na(symbol_map)]
 
@@ -633,18 +619,29 @@ lymphgen_to_dlbclone <- function(
         )
       }
 
-      # Look up chromosome for each ENTREZ ID (CHR column is deprecated
-      # in org.Hs.eg.db but still functional; suppress warning)
+      # Chromosome per ENTREZ ID from the build's own TSS table. That is
+      # genome_build-specific, where org.Hs.eg.db's CHR column is neither
+      # build-specific nor still supported, and both report a bare contig name
+      # with no "chr" prefix, so this is a like-for-like substitution. Every
+      # gene in the curated coordinate table resolves today (75/75 on both
+      # builds, agreeing with org.Hs.eg.db); warn rather than quietly emit an
+      # NA Chromosome should a gene be added later that the TSS table lacks.
       coord_entrez <- unique(as.character(coord_mutations$ENTREZ.ID))
-      chr_map <- suppressWarnings(suppressMessages(
-        AnnotationDbi::mapIds(
-          org.Hs.eg.db::org.Hs.eg.db,
-          keys      = coord_entrez,
-          column    = "CHR",
-          keytype   = "ENTREZID",
-          multiVals = "first"
+      tss_chrom <- GAMBLR.utils::gene_tss
+      tss_chrom <- tss_chrom[tss_chrom$genome_build == genome_build &
+                               !is.na(tss_chrom$chrom), ]
+      chr_map <- stats::setNames(
+        tss_chrom$chrom[match(coord_entrez, tss_chrom$entrez)],
+        coord_entrez
+      )
+      if (anyNA(chr_map)) {
+        warning(
+          "no chromosome in the ", genome_build, " TSS table for ENTREZ id(s): ",
+          paste(names(chr_map)[is.na(chr_map)], collapse = ", "),
+          " -- those mutations get an NA Chromosome and will not match a ",
+          "curated driver region"
         )
-      ))
+      }
 
       # genome_build local alias avoids ambiguity inside mutate
       .gb <- genome_build

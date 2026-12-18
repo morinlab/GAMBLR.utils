@@ -57,7 +57,8 @@
 #' ## Non-coding regions
 #' Curated non-coding driver regions (\code{\link{get_driver_coordinates}}
 #' entries of class "region" whose classes are all non-coding; currently the
-#' NFKBIZ 3' UTR) count for \code{MUT} and \code{MUT=HOTSPOT}. Their mutations
+#' NFKBIZ 3' UTR and HNRNPH1 exon 4 with its flanking intron, whose splice region, silent
+#' and intronic mutations count) count for \code{MUT} and \code{MUT=HOTSPOT}. Their mutations
 #' are taken from \code{noncoding_maf}, else from the non-coding rows of
 #' \code{maf_data} (a coding-only MAF has none), for genomes and exomes alike
 #' (exome capture covers the NFKBIZ 3' UTR hotspot region). Other non-coding classes listed for coding entries
@@ -77,6 +78,10 @@
 #' rule (mutations only; from the \code{max_tier} rules, else the gene's tier 2
 #' rules, else any non-silent mutation in \code{hits = "all"} and nothing in
 #' \code{hits = "conservative"}). Genes with no rule at all are included.
+#' Genes curated only for a copy number or rearrangement event (no mutation
+#' term in any rule, e.g. REL gain) are scored with that event instead (their
+#' first rule, \code{max_tier} first), so their cells show the event's
+#' frequency rather than mutations the data may not hold.
 #' \code{\link{summarize_hit_rules}} leaves these rows out of its tests and
 #' of the any-gene totals.
 #'
@@ -266,12 +271,22 @@ apply_hit_rules = function(maf_data,
     defaults = defaults[order(defaults$gene, defaults$max_tier != max_tier), , drop = FALSE]
     defaults = defaults[!duplicated(defaults$gene), c("gene", "rule", "role"), drop = FALSE]
     missing_genes = setdiff(want, defaults$gene)
+    # genes curated only for copy number or rearrangements (no mutation term in any of their rules, e.g. REL gain):
+    # their default is that event (their first rule, max_tier first), not mutations the data may not even hold
+    has_mut = tapply(vapply(strsplit(all_rules$rule, " ", fixed = TRUE), function(t) any(startsWith(t, "MUT")), TRUE),
+                     all_rules$gene, any)
+    event_only = intersect(missing_genes, names(has_mut)[!has_mut])
+    event_defaults = all_rules[all_rules$gene %in% event_only & nzchar(all_rules$rule), , drop = FALSE]
+    event_defaults = event_defaults[order(event_defaults$gene, event_defaults$max_tier != max_tier), , drop = FALSE]
+    event_defaults = event_defaults[!duplicated(event_defaults$gene), c("gene", "rule", "role"), drop = FALSE]
+    missing_genes = setdiff(missing_genes, event_defaults$gene)
     if(length(missing_genes)){
       defaults = rbind(defaults, data.frame(gene = missing_genes, rule = if(hits == "all") "MUT" else "",
                                             role = "unknown", stringsAsFactors = FALSE))
     }
     defaults$rule = vapply(strsplit(defaults$rule, " ", fixed = TRUE),
                            function(t) paste(t[startsWith(t, "MUT")], collapse = " "), "")
+    defaults = rbind(defaults, event_defaults)
     grid = merge(meta[, c("sample_id", ".entity", ".rule_entity")], defaults, by = NULL)
     grid = grid[!paste(grid$sample_id, grid$gene) %in% paste(status$sample_id, status$gene), , drop = FALSE]
     if(nrow(grid)){
@@ -321,7 +336,7 @@ apply_hit_rules = function(maf_data,
     }
   }
 
-  # curated non-coding driver regions (e.g. the NFKBIZ 3' UTR): regions whose classes are all non-coding. Mutations
+  # curated non-coding driver regions (e.g. the NFKBIZ 3' UTR, HNRNPH1 exon 4): regions whose classes are all non-coding. Mutations
   # from noncoding_maf, else maf_data's non-coding rows; they count for MUT and MUT=HOTSPOT
   if(any(c("MUT", "MUT=HOTSPOT") %in% all_terms)){
     regions = get_driver_coordinates(genome_build)

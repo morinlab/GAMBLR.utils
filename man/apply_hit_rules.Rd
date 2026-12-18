@@ -171,7 +171,8 @@ other evidence.
 
 Curated non-coding driver regions (\code{\link{get_driver_coordinates}}
 entries of class "region" whose classes are all non-coding; currently the
-NFKBIZ 3' UTR) count for \code{MUT} and \code{MUT=HOTSPOT}. Their mutations
+NFKBIZ 3' UTR and HNRNPH1 exon 4 with its flanking intron, whose splice region, silent
+and intronic mutations count) count for \code{MUT} and \code{MUT=HOTSPOT}. Their mutations
 are taken from \code{noncoding_maf}, else from the non-coding rows of
 \code{maf_data} (a coding-only MAF has none), for genomes and exomes alike
 (exome capture covers the NFKBIZ 3' UTR hotspot region). Other non-coding classes listed for coding entries
@@ -193,6 +194,10 @@ in the entity gets a row with \code{counted} FALSE, using the gene's default
 rule (mutations only; from the \code{max_tier} rules, else the gene's tier 2
 rules, else any non-silent mutation in \code{hits = "all"} and nothing in
 \code{hits = "conservative"}). Genes with no rule at all are included.
+Genes curated only for a copy number or rearrangement event (no mutation
+term in any rule, e.g. REL gain) are scored with that event instead (their
+first rule, \code{max_tier} first), so their cells show the event's
+frequency rather than mutations the data may not hold.
 \code{\link{summarize_hit_rules}} leaves these rows out of its tests and
 of the any-gene totals.
 }

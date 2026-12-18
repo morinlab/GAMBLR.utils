@@ -20,7 +20,8 @@ coordinate table (e.g. "strand", "type", "alias"). The \code{size} and
 Return curated driver coordinate regions for a given genome build,
 including per-region variant class patterns and aliases.
 The \code{type} field may include tokens such as missense, inframe, trunc,
-startloss, stoploss, splicesite, spliceregion, and utr_3 (comma-separated).
+startloss, stoploss, splicesite, spliceregion, silent, intron and utr_3
+(comma-separated).
 This table can be used as a template for \code{custom_coordinates} in
 \code{annotate_curated_drivers()}.
 }

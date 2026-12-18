@@ -3,7 +3,8 @@
 # metadata, so tools can name the papers without a network call.
 #
 # Run from the package root after editing the manifest's citations:
-#   Rscript data-raw/hotspot_references.R [path/to/morinlab.bib]
+#   LC_ALL=en_US.UTF-8 Rscript data-raw/hotspot_references.R [path/to/morinlab.bib]
+# Run it in a UTF-8 locale, or accented author names and Greek letters are written as <U+00FC> escapes.
 # With a BibTeX file, each paper's citekey is filled in where its DOI matches an entry.
 
 args <- commandArgs(trailingOnly = TRUE)

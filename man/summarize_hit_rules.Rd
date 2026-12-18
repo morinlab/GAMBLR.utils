@@ -4,7 +4,12 @@
 \alias{summarize_hit_rules}
 \title{Summarize hit rules by entity}
 \usage{
-summarize_hit_rules(hits, complete_only = FALSE, min_samples = 10)
+summarize_hit_rules(
+  hits,
+  complete_only = FALSE,
+  min_samples = 10,
+  groups = NULL
+)
 }
 \arguments{
 \item{hits}{The result of \code{\link{apply_hit_rules}}, or its
@@ -14,6 +19,12 @@ summarize_hit_rules(hits, complete_only = FALSE, min_samples = 10)
 assessed. Default FALSE.}
 
 \item{min_samples}{Smallest entity tested. Default 10.}
+
+\item{groups}{Optional named vector giving each sample's group (names are
+sample IDs), e.g. the LymphGen class of DLBCL samples. Summaries and
+tests are then by group instead of entity (the \code{entity} column of the
+result holds the group); samples without a group are left out, with a
+message. The hit rules applied are still those of each sample's entity.}
 }
 \value{
 A list:

@@ -92,6 +92,22 @@
 #' @param cnv_features Optional copy number features to call (see
 #' \code{\link{get_cnv_features}}). Default NULL: the core set, as returned
 #' by \code{get_cnv_features()} without a \code{feature_set}.
+#' @param ashm_regions Optional aSHM regions (e.g.
+#' \code{GAMBLR.data::somatic_hypermutation_locations_GRCh37_v0.2}), counted
+#' with \code{\link{count_ashm_mutations}} and added as one column per region.
+#' These count mutations by position, so a gene with more than one aSHM region
+#' gets a feature for each, unlike the gene-level \code{genes_noncoding}
+#' features. Counting uses \code{unannotated_maf} as given, before any
+#' non-coding filtering, so its non-coding rows are needed (see
+#' \code{\link{count_ashm_mutations}}).
+#' @param ashm_counts Optional precomputed aSHM counts (samples in rows,
+#' regions in columns), e.g. from \code{get_ashm_count_matrix()}, used in place
+#' of counting from the MAF. Takes precedence over \code{ashm_regions}.
+#' @param ashm_encoding How to encode aSHM region features: "count" (default)
+#' for the raw number of mutations in the region, or "presence" for
+#' \code{encoding_policy$noncoding} where there is any. The published cFL/dFL
+#' rule is neither: call \code{\link{binarise_ashm_counts}} on the "count"
+#' features, which needs a reference group this function doesn't know about.
 #' @param cnv_args Optional named list of further arguments for
 #' \code{\link{segmented_data_to_cnv_status}}. By default each sample is
 #' called on its own scale (\code{value_scale = "auto"}: absolute copy number
@@ -100,6 +116,34 @@
 #' genome-relative companions (\code{<feature>_unadjusted}) of the features
 #' measured relative to an arm; \code{list(value_scale = "log_ratio")} calls
 #' every sample on the log ratio, as before.
+#' @param lof_features Optional named list defining union
+#' ("deletion or truncating mutation") features for two-hit tumour
+#' suppressors, one output column \code{<name>_LOF} per entry. Each entry is
+#' either the name of a copy number feature
+#' (\code{list(PTEN = "PTEN_loss")}, with the gene taken from the entry
+#' name), or a list with \code{cnv} (one or more copy number feature names)
+#' and optionally \code{genes} (the gene symbols whose truncating mutations
+#' count; by default the entry name, run through
+#' \code{\link{expand_gene_aliases}}). The union **replaces** its
+#' constituents: the copy number columns and the gene's mutation columns are
+#' dropped, so the locus is represented once.
+#'
+#' Only truncating mutations count (\code{vc_truncating}: nonsense, splice
+#' site and frameshift), on the reasoning that a missense variant is not
+#' comparable evidence of loss of function to a deletion. The column takes
+#' \code{encoding_policy$coding} where there is a truncating mutation and
+#' otherwise the copy number feature's own value, so a deeper deletion still
+#' outranks a single-copy loss.
+#'
+#' This mainly buys portability across sequencing platforms: exome copy
+#' number calling misses focal deep deletions, so a deletion-only feature is
+#' systematically under-called in capture data while the mutation arm is
+#' not. For example, in GAMBL FL the LCOR locus is deleted in 16.0\% of
+#' genomes but only 9.6\% of exomes; as a union feature the two come out at
+#' 18.4\% and 15.8\%. Note that LCOR's mutations are annotated under both
+#' \code{LCOR} and the withdrawn symbol \code{C10orf12} (hence the alias
+#' expansion), and that the \code{C10orf12_loss} copy number feature covers
+#' only the 4.5 kb C10orf12 interval, not the whole 148 kb LCOR gene.
 #' @param unassessed_value Value for samples whose data of a type wasn't
 #' assessed. Default 0, the same as assessed with no event; NA marks them
 #' instead. Copy number columns: samples with \code{cn_available} FALSE in
@@ -266,6 +310,10 @@ assemble_genetic_features <- function(unannotated_maf,
                                      seg_data = NULL,
                                      cnv_features = NULL,
                                      cnv_args = list(),
+                                     lof_features = NULL,
+                                     ashm_regions = NULL,
+                                     ashm_counts = NULL,
+                                     ashm_encoding = "count",
                                      unassessed_value = 0,
                                      genome_build = "grch37",
                                      verbose = FALSE,
@@ -273,6 +321,12 @@ assemble_genetic_features <- function(unannotated_maf,
                                      ){
   these_samples_metadata = drop_mrna_samples(these_samples_metadata,
                                              "assemble_genetic_features")
+  # aSHM regions are counted from the MAF as given: the non-coding filtering
+  # below can replace unannotated_maf with a subset of its rows
+  ashm_maf = unannotated_maf
+  if(!ashm_encoding %in% c("count", "presence")){
+    stop("ashm_encoding must be \"count\" or \"presence\"")
+  }
   # to remove redundancy, we will drop all GENE_other for
   # the genes in genes_driver
   # to remove redundancy, we will drop all GENE_driver for
@@ -397,9 +451,29 @@ assemble_genetic_features <- function(unannotated_maf,
     genes = collapse_genes,
     suffix = ""
   )
-  drop_other = paste0(genes_driver,"_other") 
+  drop_other = paste0(genes_driver,"_other")
   status_collapse = status_collapse %>% dplyr::select(-any_of(drop_other))
-  drop_driver = paste0(genes_hotspot,"_driver") 
+  # a gene of genes_hotspot keeps GENE_hotspot and GENE_other, so GENE_driver
+  # would double count it. The hotspot alias is only given where the gene's
+  # curated entries are hotspots: where a region covers the hotspot (e.g.
+  # EZH2's Y646 inside EZH2_SET) the alias is GENE_driver instead, and dropping
+  # it would silently lose every one of that gene's driver mutations
+  if(length(genes_hotspot) > 0){
+    no_hotspot_column = genes_hotspot[
+      paste0(genes_hotspot, "_driver") %in% colnames(status_collapse) &
+      !paste0(genes_hotspot, "_hotspot") %in% colnames(status_collapse)]
+    if(length(no_hotspot_column) > 0){
+      stop("genes_hotspot gene(s) with curated driver mutations but no hotspot ",
+           "column: ", paste(no_hotspot_column, collapse = ", "),
+           ". Their curated entries aren't hotspots (a region covering the ",
+           "hotspot annotates as the region), so there is nothing to split ",
+           "them against. Put them in genes_driver to keep only their driver ",
+           "mutations, leave them out of both to count any coding mutation, ",
+           "or use return_everything = TRUE for the separate _driver and ",
+           "_other columns.")
+    }
+  }
+  drop_driver = paste0(genes_hotspot,"_driver")
   status_collapse = status_collapse %>% dplyr::select(-any_of(drop_driver))
 
   driver_cols <- grep("_driver$", colnames(status_collapse), value = TRUE)
@@ -460,6 +534,39 @@ assemble_genetic_features <- function(unannotated_maf,
     }
     status_collapse <- sv_mat
   }
+
+  # aSHM region features, joined by sample. They come from the same SSM data as
+  # the mutation columns, so they're added before mutation_cols is taken
+  if(!is.null(ashm_counts) || !is.null(ashm_regions)){
+    sample_ids <- rownames(status_collapse)
+    if(is.null(ashm_counts)){
+      if(verbose){
+        message("Counting mutations in aSHM regions with count_ashm_mutations...")
+      }
+      ashm_counts <- count_ashm_mutations(
+        maf_data = ashm_maf,
+        regions = ashm_regions,
+        these_samples_metadata = data.frame(sample_id = sample_ids),
+        verbose = verbose
+      )
+    }
+    ashm_counts <- as.data.frame(ashm_counts)
+    clash <- intersect(colnames(ashm_counts), colnames(status_collapse))
+    if(length(clash) > 0){
+      stop("aSHM region feature names clash with mutation or SV columns: ",
+           paste(clash, collapse = ", "))
+    }
+    ashm_counts <- ashm_counts[match(sample_ids, rownames(ashm_counts)), ,
+                               drop = FALSE]
+    ashm_counts[is.na(ashm_counts)] <- 0
+    if(ashm_encoding == "presence"){
+      ashm_counts[] <- lapply(ashm_counts, function(x)
+        ifelse(x > 0, encoding_policy$noncoding, 0))
+    }
+    rownames(ashm_counts) <- sample_ids
+    status_collapse <- cbind(as.data.frame(status_collapse), ashm_counts)
+  }
+
   sv_cols = intersect(names(.sv_column_mapping(sv_from_metadata)), colnames(status_collapse))
   mutation_cols = setdiff(colnames(status_collapse), sv_cols)
 
@@ -495,6 +602,78 @@ assemble_genetic_features <- function(unannotated_maf,
     status_collapse <- cbind(as.data.frame(status_collapse), cnv_status)
   }
 
+  # union ("deletion or truncating mutation") features for two-hit tumour
+  # suppressors. Exome copy number calling misses focal deep deletions, so a
+  # deletion-only feature is under-called in capture data while truncating
+  # mutations are not; combining the two makes the locus comparable across
+  # platforms. The union replaces both constituents so the locus is counted
+  # once.
+  lof_cols <- character(0)
+  if (!is.null(lof_features)) {
+    spec <- .validate_lof_features(lof_features)
+    sample_ids <- rownames(status_collapse)
+    amaf <- as.data.frame(annotated_maf)
+    status_collapse <- as.data.frame(status_collapse)
+    drop_cols <- character(0)
+    for (nm in names(spec)) {
+      genes <- spec[[nm]]$genes
+      cnv_names <- intersect(spec[[nm]]$cnv, colnames(status_collapse))
+      missing_cnv <- setdiff(spec[[nm]]$cnv, colnames(status_collapse))
+      if (length(missing_cnv) > 0) {
+        warning("lof_features: no copy number column(s) ",
+                paste(missing_cnv, collapse = ", "), " for ", nm,
+                " -- its union feature uses truncating mutations only. Is ",
+                "the feature in cnv_features, and was seg_data given?")
+      }
+      # the gene's own mutation columns: the collapsed gene column and any
+      # GENE_<suffix> column (e.g. GENE_trunc, GENE_driver, GENE_other)
+      gene_cols <- intersect(
+        c(genes, grep(paste0("^(", paste(genes, collapse = "|"), ")_"),
+                      mutation_cols, value = TRUE)),
+        colnames(status_collapse)
+      )
+      if (length(cnv_names) == 0 && length(gene_cols) == 0) {
+        warning("lof_features: neither a copy number nor a mutation column ",
+                "found for ", nm, "; no ", nm, "_LOF column produced")
+        next
+      }
+      trunc_samples <- unique(amaf$Tumor_Sample_Barcode[
+        amaf$Hugo_Symbol %in% genes &
+          amaf$Variant_Classification %in% vc_truncating])
+      mut_hit <- as.integer(sample_ids %in% trunc_samples) *
+        encoding_policy$coding
+      cn_hit <- rep(0, length(sample_ids))
+      for (cc in cnv_names) {
+        cn_hit <- pmax(cn_hit, as.numeric(status_collapse[[cc]]), na.rm = TRUE)
+      }
+      out <- paste0(nm, "_LOF")
+      if (out %in% colnames(status_collapse)) {
+        stop("lof_features: column ", out, " already exists")
+      }
+      status_collapse[[out]] <- pmax(mut_hit, cn_hit, na.rm = TRUE)
+      lof_cols <- c(lof_cols, out)
+      drop_cols <- c(drop_cols, cnv_names, gene_cols)
+      if (verbose) {
+        message(out, ": ", sum(status_collapse[[out]] > 0), " positive -- ",
+                sum(mut_hit > 0), " with a truncating mutation in ",
+                paste(genes, collapse = "/"), ", ", sum(cn_hit > 0),
+                " by copy number (",
+                if (length(cnv_names)) paste(cnv_names, collapse = ", ")
+                else "no copy number feature", "), ",
+                sum(mut_hit > 0 & cn_hit > 0), " by both; replacing ",
+                length(c(cnv_names, gene_cols)), " column(s): ",
+                paste(c(cnv_names, gene_cols), collapse = ", "))
+      }
+    }
+    drop_cols <- unique(drop_cols)
+    status_collapse <- status_collapse[, !colnames(status_collapse) %in%
+                                         drop_cols, drop = FALSE]
+    # the dropped constituents must not be referred to by the unassessed
+    # bookkeeping below, and the union columns get their own entry
+    mutation_cols <- setdiff(mutation_cols, drop_cols)
+    if (!is.null(cnv_status)) cnv_cols <- setdiff(cnv_cols, drop_cols)
+  }
+
   # samples whose data of a type wasn't assessed get unassessed_value
   # (default 0, as if assessed with no event; NA marks them)
   if (!identical(unassessed_value, 0)) {
@@ -509,10 +688,20 @@ assemble_genetic_features <- function(unannotated_maf,
     ssm <- available("ssm_available")
     if (!is.null(ssm)) unassessed$mutation <- list(cols = mutation_cols, rows = !ssm)
     # copy number: cn_available, otherwise samples without segments
+    cn <- NULL
     if (!is.null(seg_data)) {
       cn <- available("cn_available")
       if (is.null(cn)) cn <- sample_ids %in% as.character(as.data.frame(seg_data)$ID)
       unassessed$cnv <- list(cols = cnv_cols, rows = !cn)
+    }
+    # union features: assessed when EITHER constituent was assessed, since
+    # either arm on its own can make the locus positive
+    if (length(lof_cols) > 0) {
+      lof_assessed <- rep(FALSE, length(sample_ids))
+      if (!is.null(ssm)) lof_assessed <- lof_assessed | ssm
+      if (!is.null(cn)) lof_assessed <- lof_assessed | cn
+      if (is.null(ssm) && is.null(cn)) lof_assessed <- rep(TRUE, length(sample_ids))
+      unassessed$lof <- list(cols = lof_cols, rows = !lof_assessed)
     }
     # SVs: a FISH result, any SV call for the sample, or sv_available
     if (length(sv_cols) > 0) {
@@ -554,6 +743,38 @@ assemble_genetic_features <- function(unannotated_maf,
   }
   return(status_collapse)
 
+}
+
+# Normalise lof_features into list(name = list(genes = <chr>, cnv = <chr>)).
+# Accepts the shorthand list(PTEN = "PTEN_loss") as well as the full
+# list(LCOR = list(cnv = "C10orf12_loss", genes = c("LCOR", "C10orf12"))).
+# Gene symbols default to the entry name expanded through its HGNC aliases,
+# because a locus can be annotated under an old and a new symbol within one
+# MAF (e.g. LCOR / C10orf12) and both must count.
+.validate_lof_features <- function(lof_features) {
+  if (!is.list(lof_features) || is.null(names(lof_features)) ||
+      any(names(lof_features) == "")) {
+    stop("lof_features must be a named list, e.g. list(PTEN = \"PTEN_loss\")")
+  }
+  lapply(stats::setNames(names(lof_features), names(lof_features)),
+         function(nm) {
+    entry <- lof_features[[nm]]
+    if (is.character(entry)) entry <- list(cnv = entry)
+    if (!is.list(entry) || is.null(entry$cnv) || !is.character(entry$cnv)) {
+      stop("lof_features$", nm, " must be a character vector of copy number ",
+           "feature names, or a list with a character `cnv` element")
+    }
+    genes <- if (is.null(entry$genes)) expand_gene_aliases(nm) else entry$genes
+    if (!is.character(genes) || length(genes) == 0) {
+      stop("lof_features$", nm, "$genes must be a character vector")
+    }
+    bad <- setdiff(names(entry), c("cnv", "genes"))
+    if (length(bad) > 0) {
+      stop("lof_features$", nm, " has unknown element(s): ",
+           paste(bad, collapse = ", "))
+    }
+    list(genes = unique(genes), cnv = unique(entry$cnv))
+  })
 }
 
 # sv_from_metadata as the named list of GENE_SV column -> metadata field, or
@@ -1860,7 +2081,8 @@ vc_non_truncating = vc_nonSynonymous[!vc_nonSynonymous %in% vc_truncating]
 #' @description Return curated driver coordinate regions for a given genome build,
 #' including per-region variant class patterns and aliases.
 #' The \code{type} field may include tokens such as missense, inframe, trunc,
-#' startloss, stoploss, splicesite, spliceregion, and utr_3 (comma-separated).
+#' startloss, stoploss, splicesite, spliceregion, silent, intron and utr_3
+#' (comma-separated).
 #' This table can be used as a template for \code{custom_coordinates} in
 #' \code{annotate_curated_drivers()}.
 #'
@@ -1925,6 +2147,12 @@ get_driver_coordinates = function(genome_build){
     }
     if("spliceregion" %in% tokens){
       classes = c(classes, "Splice_Region")
+    }
+    if("silent" %in% tokens){
+      classes = c(classes, "Silent")
+    }
+    if("intron" %in% tokens){
+      classes = c(classes, "Intron")
     }
     if(length(classes) == 0){
       classes = vc_nonSynonymous
