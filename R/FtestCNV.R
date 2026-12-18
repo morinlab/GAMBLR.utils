@@ -472,13 +472,14 @@ FtestCNV = function(
             )
         )
 
-    GRAPH <- ggpubr::ggarrange(
+    GRAPH <- cowplot::plot_grid(
         p_left,
         p_mid,
         p_right,
-        widths = c(1,1,0.3),
+        rel_widths = c(1,1,0.3),
         ncol = 3,
-        align = "h"
+        align = "h",
+        axis = "tb"
     )
 
     message("Successfully completed step 3/3...")
