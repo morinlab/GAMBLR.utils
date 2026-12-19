@@ -73,11 +73,26 @@ liftover = function(
         message("inferred class for setting mode:", mode)
         data_df = strip_genomic_classes(data_df)
     }
-    # rtracklayer is no longer imported wholesale: loading its namespace cost
-    # over two minutes of CPU at library() time on the GSC, which every caller
-    # paid whether or not they ever lifted anything over. The first liftover()
-    # of a session pays it here instead, and that looks like a hang, so say so.
+    # rtracklayer is a Suggests rather than an Import. It pulls in XML, and so
+    # the libxml2 development headers, which are a hard barrier on managed
+    # hosts where nothing can be installed system-wide; none of the XML-backed
+    # features (UCSC sessions, TrackHub, GFF) are used here, only the chain
+    # liftover. Loading its namespace also cost over two minutes of CPU at
+    # library() time on the GSC, which every caller paid whether or not they
+    # ever lifted anything over. The first liftover() of a session pays it here
+    # instead, and that looks like a hang, so say so. Test for the package with
+    # system.file() rather than requireNamespace(), which would load it and
+    # make the message below unreachable.
     if(!"rtracklayer" %in% loadedNamespaces()){
+        if(!nzchar(system.file(package = "rtracklayer"))){
+            stop(
+                "liftover() needs the 'rtracklayer' package, which is not ",
+                "installed. It is suggested rather than required because it ",
+                "needs the libxml2 development headers. Install it with ",
+                "BiocManager::install(\"rtracklayer\").",
+                call. = FALSE
+            )
+        }
         message(
             "loading rtracklayer, which can take a few minutes on a shared ",
             "filesystem such as the GSC's; later calls in this session are fast"

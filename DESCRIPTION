@@ -24,7 +24,6 @@ Imports:
     methods,
     purrr,
     readr,
-    rtracklayer,
     stringr,
     survival,
     S4Vectors,
@@ -37,6 +36,7 @@ Suggests:
     dndscv,
     GenomeInfoDb,
     jsonlite,
+    rtracklayer,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
 Remotes:
