@@ -2,7 +2,7 @@ Type: Package
 Package: GAMBLR.utils
 Title: Collection of functions that consist of the core functionality of
     GAMBLR
-Version: 1.6
+Version: 1.6.1
 Authors@R:
     c(
         person(given = "Ryan",
