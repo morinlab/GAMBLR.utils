@@ -39,7 +39,7 @@
 #' @return list
 #'
 #' @importFrom stats qnorm
-#' @import dplyr ggpubr readr tidyr ggplot2
+#' @import dplyr readr tidyr ggplot2
 #' @export
 #'
 #' @examples
@@ -472,13 +472,14 @@ FtestCNV = function(
             )
         )
 
-    GRAPH <- ggarrange(
+    GRAPH <- cowplot::plot_grid(
         p_left,
         p_mid,
         p_right,
-        widths = c(1,1,0.3),
+        rel_widths = c(1,1,0.3),
         ncol = 3,
-        align = "h"
+        align = "h",
+        axis = "tb"
     )
 
     message("Successfully completed step 3/3...")

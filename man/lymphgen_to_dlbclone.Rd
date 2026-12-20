@@ -198,7 +198,7 @@ mapped to a \verb{<GENE>_SV} column (e.g. \code{BCL2.transloc} -> \code{BCL2_SV}
 \subsection{ENTREZ ID mapping}{
 
 All ENTREZ IDs are converted to HGNC gene symbols via
-\pkg{org.Hs.eg.db}. Genes that cannot be mapped are silently dropped.
+\link[GAMBLR.data:gene_symbols]{GAMBLR.data::gene_symbols}. Genes that cannot be mapped are silently dropped.
 
 When \code{genes} is provided the output is further subset. Any symbol not
 found in the matrix is automatically checked via

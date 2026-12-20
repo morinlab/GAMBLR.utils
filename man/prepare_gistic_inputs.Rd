@@ -8,8 +8,15 @@ prepare_gistic_inputs(
   these_samples_metadata,
   projection = "grch37",
   output_dir = "/Users/rmorin/Desktop/GISTIC2/",
+  source_rule = "preference",
+  pipeline = NULL,
+  priority = NULL,
+  max_segments = 210,
+  min_segment_length = 1000,
+  cap_log_ratio = 3,
   flavour = "combined",
-  overwrite = FALSE
+  overwrite = FALSE,
+  verbose = TRUE
 )
 }
 \arguments{
@@ -19,15 +26,73 @@ prepare_gistic_inputs(
 
 \item{output_dir}{The path to the directory to write outputs.}
 
-\item{flavour}{Additional argument.}
+\item{source_rule}{How \code{\link[GAMBLR.results]{get_cn_segments}} chooses
+each sample's segments. Default \code{"preference"}, which reads the
+per-pipeline merges. Do NOT use the default \code{"cnv_master"} here: that
+combined merge is a separately built artifact and currently omits whole
+cohorts (e.g. the MOHCCN genomes), which would silently shrink the cohort.}
+
+\item{pipeline, priority}{Optional, passed to
+\code{\link[GAMBLR.results]{get_cn_segments}} to force or rank callers. Use
+these to keep a run to a single caller. Naming a \code{pipeline} supersedes
+\code{source_rule}, which is then not passed on: the two are mutually
+exclusive in \code{get_cn_segments}.}
+
+\item{max_segments}{Samples with more than this many real segments are
+dropped before the markers file is built; filler (dummy) segments are not
+counted, since they roughly double every sample's total. Default 210, which is median + 10 IQR in
+the GAMBL FL genome cohort. Set to NULL to keep every sample, in which case
+the over-segmented ones are only warned about. The markers file is derived
+from segment boundaries and GISTIC takes both its resolution and its
+per-marker background from that grid, so a few shattered profiles otherwise
+set the background for the whole cohort: in the FL genomes, 12 of 530 samples
+held 84.7 percent of the unique marker positions. GISTIC's own
+\code{-maxseg} does not help, because it excludes a sample from the analysis
+only after the markers have been built from it.}
+
+\item{min_segment_length}{Real segments shorter than this many bases are
+dropped; filler (dummy) segments are exempt, since dropping a short one
+would reopen the gap it was written to close. Default 1000; NULL keeps them. Sub-kilobase segments are calling or merge
+artifacts rather than biology, and GISTIC dies on them: a recurrent 21 base
+interval at chr3:196318471-196318492, carried by 5 of the FL genomes at log
+ratios up to 3.32, became an amplification peak bracketed by two markers 21
+bases apart, and scoring it raised a floating point exception. In that cohort
+the default removed 60 of 32847 segments (0.18 percent), the shortest
+surviving segment being 1002 bases.}
+
+\item{cap_log_ratio}{Log ratios are clamped to plus or minus this value.
+Default 3; NULL leaves them alone. A homozygous deletion has no finite log
+ratio, so callers emit a sentinel instead (-10 occurs 20 times in the FL
+genomes) and GISTIC reads it as a measured amplitude, letting a handful of
+segments dominate the deletion scores. Capping keeps the event at full
+confidence rather than discarding it; the default touched 47 segments (0.14
+percent) of the FL genomes.}
+
+\item{flavour}{Deprecated. Anything other than "combined" is passed as
+\code{pipeline}.}
 
 \item{overwrite}{Whether to overwrite the existing outputs. Default is FALSE.}
+
+\item{verbose}{Report the pipelines, seq_types and segment-count outliers in
+the assembled cohort. Default TRUE.}
 }
 \value{
-nothing
+Invisibly, a list with the paths of the \code{seg} and
+\code{markers} files written.
 }
 \description{
 Prepare GISTIC input files
+}
+\details{
+GISTIC estimates its background from the data it is given, and the
+markers file written here is derived from the segment boundaries, so the
+caller or platform contributing the most breakpoints sets that background.
+Mixing sequencing platforms or copy number callers in one run is therefore
+not advisable: exome calling misses focal deep deletions while over-calling
+overall, so a pooled run both manufactures peaks where capture is
+artefactual and suppresses the focal deletions that only genomes detect.
+Run each platform separately and compare the peak lists. This function warns
+when it sees more than one seq_type or pipeline.
 }
 \examples{
 \dontrun{
@@ -39,11 +104,19 @@ prepare_gistic_inputs(BL_meta,
                       "battenberg")
 
 
-FL_meta = get_gambl_metadata() \%>\% 
-  dplyr::filter(pathology=="FL",seq_type!="mrna")
+# Genomes only: one platform, and Battenberg for all but a handful of
+# samples once the QC gates have been applied.
+FL_meta = get_gambl_metadata() \%>\%
+  dplyr::filter(pathology == "FL", seq_type == "genome")
 prepare_gistic_inputs(FL_meta,
-                      "grch37",
-                      "/Users/rmorin/Desktop/GISTIC2/FL/",
-                      "battenberg")
+                      projection = "grch37",
+                      output_dir = "/Users/rmorin/Desktop/GISTIC2/FL_genome/")
+
+# Capture separately, held to a single caller
+FL_cap = get_gambl_metadata() \%>\%
+  dplyr::filter(pathology == "FL", seq_type == "capture")
+prepare_gistic_inputs(FL_cap,
+                      output_dir = "/Users/rmorin/Desktop/GISTIC2/FL_capture/",
+                      pipeline = "purecn")
 }
 }

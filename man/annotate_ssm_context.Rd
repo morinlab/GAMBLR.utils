@@ -27,7 +27,9 @@ C of WRCY). Recycled to the length of \code{motif}.}
 \item{genome_build}{"grch37" or "hg38". Taken from \code{maf} when it is a
 maf_data object.}
 
-\item{fastaPath}{Optional path to an indexed FASTA of the matching build.}
+\item{fastaPath}{Optional path to an uncompressed, \code{.fai}-indexed FASTA of
+the matching build. Supplying one avoids the BSgenome packages entirely and
+skips the option and config lookup described in Details.}
 
 \item{aid_alleles}{If TRUE, require an AID-type substitution for SITE (see
 Details). Default FALSE.}
@@ -65,11 +67,23 @@ from AID/error-prone repair, read on the motif's strand: C>T or C>G at a C
 target, A>G or A>T at an A target (e.g. the WA motif of polymerase eta).
 Substitutions at the site with other alleles are then labelled MOTIF.
 
-The reference comes from \code{fastaPath} (an indexed FASTA) when given,
-otherwise from the BSgenome package for \code{genome_build}
+The reference comes from \code{fastaPath} when given: an uncompressed FASTA with
+a \code{.fai} index beside it, which is read directly and needs no other packages.
+With no \code{fastaPath}, one is looked for, in order: the \code{GAMBLR.genome_fasta}
+option, then the GAMBLR config key \code{resources$genome_fasta}, taken relative
+to \code{project_base} unless it starts with \code{/} or \code{~}. Either may hold a single
+template containing \code{{genome_build}} or one value per build, and a candidate
+counts only when its \code{.fai} is there too, so an unindexed reference is passed
+over rather than failing later. To point at your own copy for a session:
+\code{options(GAMBLR.genome_fasta = c(hg38 = "~/gambl_results/ref/genome.fa"))}.
+Failing all of those the reference comes from the BSgenome package for
+\code{genome_build}
 (BSgenome.Hsapiens.UCSC.hg19 for grch37, BSgenome.Hsapiens.UCSC.hg38 for
-hg38). Chromosome names with or without a "chr" prefix are matched to the
-reference's naming automatically.
+hg38), which has to be installed alongside BSgenome and GenomeInfoDb. Those
+are suggested rather than required, so the FASTA route works on its own.
+Chromosome names with or without a "chr" prefix are matched to the
+reference's naming automatically, and sequence is read uppercase, so a
+soft-masked reference behaves like a hard-masked one.
 }
 \examples{
 \dontrun{

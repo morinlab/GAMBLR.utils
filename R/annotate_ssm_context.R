@@ -21,11 +21,23 @@
 #' target, A>G or A>T at an A target (e.g. the WA motif of polymerase eta).
 #' Substitutions at the site with other alleles are then labelled MOTIF.
 #'
-#' The reference comes from `fastaPath` (an indexed FASTA) when given,
-#' otherwise from the BSgenome package for `genome_build`
+#' The reference comes from `fastaPath` when given: an uncompressed FASTA with
+#' a `.fai` index beside it, which is read directly and needs no other packages.
+#' With no `fastaPath`, one is looked for, in order: the `GAMBLR.genome_fasta`
+#' option, then the GAMBLR config key `resources$genome_fasta`, taken relative
+#' to `project_base` unless it starts with `/` or `~`. Either may hold a single
+#' template containing `{genome_build}` or one value per build, and a candidate
+#' counts only when its `.fai` is there too, so an unindexed reference is passed
+#' over rather than failing later. To point at your own copy for a session:
+#' `options(GAMBLR.genome_fasta = c(hg38 = "~/gambl_results/ref/genome.fa"))`.
+#' Failing all of those the reference comes from the BSgenome package for
+#' `genome_build`
 #' (BSgenome.Hsapiens.UCSC.hg19 for grch37, BSgenome.Hsapiens.UCSC.hg38 for
-#' hg38). Chromosome names with or without a "chr" prefix are matched to the
-#' reference's naming automatically.
+#' hg38), which has to be installed alongside BSgenome and GenomeInfoDb. Those
+#' are suggested rather than required, so the FASTA route works on its own.
+#' Chromosome names with or without a "chr" prefix are matched to the
+#' reference's naming automatically, and sequence is read uppercase, so a
+#' soft-masked reference behaves like a hard-masked one.
 #'
 #' @param maf MAF data frame (required columns: Chromosome, Start_Position,
 #'   Reference_Allele, Tumor_Seq_Allele2).
@@ -35,7 +47,9 @@
 #'   C of WRCY). Recycled to the length of `motif`.
 #' @param genome_build "grch37" or "hg38". Taken from `maf` when it is a
 #'   maf_data object.
-#' @param fastaPath Optional path to an indexed FASTA of the matching build.
+#' @param fastaPath Optional path to an uncompressed, `.fai`-indexed FASTA of
+#'   the matching build. Supplying one avoids the BSgenome packages entirely and
+#'   skips the option and config lookup described in Details.
 #' @param aid_alleles If TRUE, require an AID-type substitution for SITE (see
 #'   Details). Default FALSE.
 #' @param motif_strand If TRUE, add a `<motif>_strand` column giving the strand
@@ -134,7 +148,9 @@ annotate_ssm_context <- function(maf,
 #' bases in the region's reference sequence that are motif targets, so the
 #' comparison controls for base composition and for C/G mutations being more
 #' common than A/T ones. A one-sided binomial test asks whether the observed
-#' fraction exceeds the expected one.
+#' fraction exceeds the expected one. Only a literal A, C, G or T can match the
+#' motif, so a region overlapping a reference gap is scored from its called
+#' bases alone rather than treating each N as a wildcard.
 #'
 #' With `aid_alleles = TRUE`, SITE also requires an AID-type allele and the
 #' expected fraction is multiplied by 2/3 (two of the three possible
@@ -154,7 +170,9 @@ annotate_ssm_context <- function(maf,
 #' @param motif Motif in IUPAC code (default "WRCY").
 #' @param index Position of the target base in the motif (default 3).
 #' @param genome_build "grch37" or "hg38" (taken from a maf_data object).
-#' @param fastaPath Optional path to an indexed FASTA of the matching build.
+#' @param fastaPath Optional path to an uncompressed, `.fai`-indexed FASTA of
+#'   the matching build. Supplying one avoids the BSgenome packages entirely and
+#'   skips the option and config lookup described in Details.
 #' @param regions Optional data frame of regions (chrom, start, end, name).
 #' @param group_col Column defining groups when `regions` is not given.
 #' @param pad Padding (bp) added to each group's span. Default 0.
@@ -295,41 +313,154 @@ calc_motif_enrichment <- function(maf,
 }
 
 # fraction of target-eligible bases in seq that are motif targets (either strand)
+# Every L-mer is tested with the same IUPAC regex .motif_status() uses, so only a
+# literal A, C, G or T in the reference can match. An N (a reference gap) matches
+# nothing, which keeps the fraction inside [0, 1]; interpreting it as a wildcard,
+# as Biostrings::matchPattern(fixed = FALSE) does, let gap-rich regions report an
+# expected fraction above 1.
 .expected_site_fraction <- function(seq, motif, index){
     if(is.na(seq) || !nchar(seq)) return(NA_real_)
-    s = Biostrings::DNAString(toupper(seq))
+    s = toupper(seq)
     L = nchar(motif)
-    f = Biostrings::matchPattern(Biostrings::DNAString(motif), s, fixed = FALSE)
-    r = Biostrings::matchPattern(Biostrings::DNAString(.revcomp_motif(motif)), s, fixed = FALSE)
-    targets = unique(c(IRanges::start(f) + index - 1, IRanges::start(r) + (L - index)))
-    bases = strsplit(as.character(s), "")[[1]]
+    n = nchar(s)
+    if(n < L) return(NA_real_)
+    starts = seq_len(n - L + 1)
+    kmers = substring(s, starts, starts + L - 1)
+    fwd = starts[grepl(.motif_regex(motif), kmers)]
+    rev = starts[grepl(.motif_regex(.revcomp_motif(motif)), kmers)]
+    targets = unique(c(fwd + index - 1, rev + (L - index)))
+    bases = strsplit(s, "")[[1]]
     n_eligible = sum(bases %in% .motif_target_bases(motif, index))
     if(n_eligible == 0) return(NA_real_)
     length(targets) / n_eligible
 }
 
 # returns function(chrom, start, end) -> character sequences, matching the
-# reference's chromosome naming whatever the input uses
+# reference's chromosome naming whatever the input uses. Sequences come back
+# uppercase, so a soft-masked reference reads the same as a hard one.
 .reference_fetcher <- function(genome_build, fastaPath = NULL){
-    if(!is.null(fastaPath)){
-        if(!file.exists(fastaPath)) stop("fastaPath ", fastaPath, " does not exist")
-        fa = Rsamtools::FaFile(fastaPath)
-        seqnames = GenomeInfoDb::seqlevels(Rsamtools::scanFaIndex(fa))
-        getter = function(gr) as.character(Rsamtools::getSeq(fa, gr))
-    }else{
-        if(is.null(genome_build)){
-            stop("Provide genome_build (or a maf_data object that carries it) or fastaPath")
-        }
-        pkg = switch(genome_build, grch37 = "BSgenome.Hsapiens.UCSC.hg19",
-                     hg38 = "BSgenome.Hsapiens.UCSC.hg38",
-                     stop("unsupported genome_build: ", genome_build))
-        if(!pkg %in% BSgenome::installed.genomes()){
-            stop("No fastaPath given and ", pkg, " is not installed. Install it or supply fastaPath.")
-        }
-        genome = BSgenome::getBSgenome(pkg)
-        seqnames = GenomeInfoDb::seqnames(genome)
-        getter = function(gr) as.character(Biostrings::getSeq(genome, gr))
+    if(is.null(fastaPath)) fastaPath = .resolve_genome_fasta(genome_build)
+    if(!is.null(fastaPath)) return(.fasta_fetcher(fastaPath))
+    if(is.null(genome_build)){
+        stop("Provide genome_build (or a maf_data object that carries it) or fastaPath")
     }
+    .bsgenome_fetcher(genome_build)
+}
+
+# Where to look for a reference FASTA when the caller named none. Tried in
+# order, each skipped without complaint when it yields nothing:
+#   1. options(GAMBLR.genome_fasta = ...)
+#   2. the GAMBLR config key resources$genome_fasta, read through
+#      GAMBLR.helpers, relative to project_base unless it is an absolute path
+# Either source may hold one template containing {genome_build}, or one value
+# per build, matching how the config states blacklists. A candidate counts only
+# when its .fai is there too, so an unindexed reference is passed over here
+# rather than failing once a lookup is attempted. Returns NULL when nothing is
+# configured or nothing configured is readable, which leaves BSgenome to it.
+.resolve_genome_fasta <- function(genome_build){
+    if(is.null(genome_build) || !nzchar(genome_build)) return(NULL)
+
+    for_build = function(x){
+        if(is.null(x)) return(NULL)
+        if(is.list(x) || length(x) > 1 || !is.null(names(x))){
+            if(!genome_build %in% names(x)) return(NULL)
+            x = x[[genome_build]]
+        }
+        x = as.character(x)
+        if(length(x) != 1 || is.na(x) || !nzchar(x)) return(NULL)
+        gsub("{genome_build}", genome_build, x, fixed = TRUE)
+    }
+    readable = function(path){
+        if(is.null(path)) return(NULL)
+        path = path.expand(path)
+        if(file.exists(path) && file.exists(paste0(path, ".fai"))) path else NULL
+    }
+
+    found = readable(for_build(getOption("GAMBLR.genome_fasta")))
+    if(!is.null(found)){
+        message("reference FASTA from options(GAMBLR.genome_fasta): ", found)
+        return(found)
+    }
+
+    found = readable(tryCatch({
+        rel = for_build(GAMBLR.helpers::check_config_and_value("resources$genome_fasta"))
+        if(is.null(rel)){
+            NULL
+        }else if(grepl("^(/|~)", rel)){
+            rel
+        }else{
+            file.path(sub("/+$", "", GAMBLR.helpers::check_config_and_value("project_base")), rel)
+        }
+    }, error = function(e) NULL))
+    if(!is.null(found)){
+        message("reference FASTA from the GAMBLR config (resources$genome_fasta): ", found)
+        return(found)
+    }
+
+    NULL
+}
+
+# An indexed FASTA is read directly: the .fai gives each sequence's byte offset
+# and line layout, so the offset of any base is arithmetic and the bases are one
+# seek away. This needs no Bioconductor, which is why it is the path that always
+# works. It reads uncompressed FASTA only - a bgzipped reference still has to go
+# through Rsamtools, or be decompressed first.
+.fasta_fetcher <- function(fastaPath){
+    if(!file.exists(fastaPath)) stop("fastaPath ", fastaPath, " does not exist")
+    fai_path = paste0(fastaPath, ".fai")
+    if(!file.exists(fai_path)){
+        stop("No FASTA index beside ", fastaPath, " (expected ", fai_path,
+             "). Create one with `samtools faidx`.")
+    }
+    fai = utils::read.table(fai_path, sep = "\t", quote = "", comment.char = "",
+                            stringsAsFactors = FALSE,
+                            col.names = c("name", "length", "offset", "linebases", "linewidth"),
+                            colClasses = c("character", "numeric", "numeric", "numeric", "numeric"))
+    row_of = stats::setNames(seq_len(nrow(fai)), fai$name)
+    use_chr = any(grepl("^chr", fai$name))
+    # byte offset of base i (1-based) of the sequence on index row r
+    byte_at = function(r, i){
+        fai$offset[r] + (i - 1) %/% fai$linebases[r] * fai$linewidth[r] +
+            (i - 1) %% fai$linebases[r]
+    }
+    function(chrom, start, end){
+        chrom = sub("^chr", "", as.character(chrom))
+        if(use_chr) chrom = paste0("chr", chrom)
+        out = rep(NA_character_, length(chrom))
+        r = row_of[chrom]
+        con = file(fastaPath, open = "rb")
+        on.exit(close(con))
+        for(k in which(!is.na(r))){
+            rr = r[[k]]
+            from = max(1, start[k])
+            to   = min(fai$length[rr], end[k])
+            if(to < from) next
+            b0 = byte_at(rr, from)
+            b1 = byte_at(rr, to)
+            seek(con, where = b0, origin = "start", rw = "read")
+            raw = readChar(con, nchars = b1 - b0 + 1, useBytes = TRUE)
+            out[k] = gsub("[\r\n]", "", raw, useBytes = TRUE)
+        }
+        toupper(out)
+    }
+}
+
+# The BSgenome route stays available but costs nothing to leave optional: anyone
+# who has a BSgenome.Hsapiens.* genome installed already has BSgenome itself and
+# GenomeInfoDb, since the genome package depends on them.
+.bsgenome_fetcher <- function(genome_build){
+    pkg = switch(genome_build, grch37 = "BSgenome.Hsapiens.UCSC.hg19",
+                 hg38 = "BSgenome.Hsapiens.UCSC.hg38",
+                 stop("unsupported genome_build: ", genome_build))
+    for(need in c(pkg, "BSgenome", "GenomeInfoDb")){
+        if(!requireNamespace(need, quietly = TRUE)){
+            stop("No fastaPath given and ", need, " is not installed. Install it, or ",
+                 "supply fastaPath (an indexed FASTA needs no Bioconductor packages).")
+        }
+    }
+    genome = getExportedValue(pkg, pkg)
+    seqnames = names(genome)
+    seqlens = GenomeInfoDb::seqlengths(genome)
     use_chr = any(grepl("^chr", seqnames))
     function(chrom, start, end){
         chrom = sub("^chr", "", as.character(chrom))
@@ -337,9 +468,17 @@ calc_motif_enrichment <- function(maf,
         out = rep(NA_character_, length(chrom))
         known = chrom %in% seqnames
         if(any(known)){
-            gr = GenomicRanges::GRanges(chrom[known], IRanges::IRanges(pmax(1, start[known]), end[known]))
-            out[known] = getter(gr)
+            ch = chrom[known]
+            from = pmax(1, start[known])
+            to   = pmin(unname(seqlens[ch]), end[known])
+            ok = to >= from
+            res = rep(NA_character_, length(ch))
+            if(any(ok)){
+                res[ok] = as.character(BSgenome::getSeq(genome, names = ch[ok],
+                                                        start = from[ok], end = to[ok]))
+            }
+            out[known] = res
         }
-        out
+        toupper(out)
     }
 }

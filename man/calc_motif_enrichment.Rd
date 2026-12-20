@@ -26,7 +26,9 @@ calc_motif_enrichment(
 
 \item{genome_build}{"grch37" or "hg38" (taken from a maf_data object).}
 
-\item{fastaPath}{Optional path to an indexed FASTA of the matching build.}
+\item{fastaPath}{Optional path to an uncompressed, \code{.fai}-indexed FASTA of
+the matching build. Supplying one avoids the BSgenome packages entirely and
+skips the option and config lookup described in Details.}
 
 \item{regions}{Optional data frame of regions (chrom, start, end, name).}
 
@@ -57,7 +59,9 @@ C/G). The observed fraction is the share of those SNVs labelled SITE by
 bases in the region's reference sequence that are motif targets, so the
 comparison controls for base composition and for C/G mutations being more
 common than A/T ones. A one-sided binomial test asks whether the observed
-fraction exceeds the expected one.
+fraction exceeds the expected one. Only a literal A, C, G or T can match the
+motif, so a region overlapping a reference gap is scored from its called
+bases alone rather than treating each N as a wildcard.
 
 With \code{aid_alleles = TRUE}, SITE also requires an AID-type allele and the
 expected fraction is multiplied by 2/3 (two of the three possible

@@ -13,6 +13,7 @@ pairwise_event_association(
   burden_column = NULL,
   method = "fisher",
   events = NULL,
+  focus_events = NULL,
   min_samples = 3,
   exclude = "same_arm",
   p_adjust_method = "BH",
@@ -71,6 +72,14 @@ column. For per-chromosome PGA, choose among "PGA", "PGA_gain" and
 \item{events}{Optional character vector of event names (columns of
 \code{status}) to test. Default all.}
 
+\item{focus_events}{Optional character vector of event names to test
+against every other event, instead of testing every pair: only pairs with
+at least one of these events are tested, which is what a per-gene view
+needs (and is much cheaper than the full matrix). The result then also has
+\code{focus}, \code{partner} and \code{q_focus} columns, where \code{q_focus} is the multiple
+testing correction within each focus event's own pairs - the q value to
+report for one gene, since \code{q_value} is corrected across every pair tested.}
+
 \item{min_samples}{Minimum number of samples with, and without, an event
 for it to be tested. Default 3.}
 
@@ -91,7 +100,10 @@ arms (same_arm) and chromosome lengths (leave-out burden): "grch37"
 \value{
 A data frame with one row per tested pair, sorted by p value:
 event_a, event_b, n_samples, n_both, n_a_only, n_b_only, n_neither,
-odds_ratio, log_odds_ratio, p_value, q_value, association
+odds_ratio, conf_low, conf_high (95\% confidence interval of the odds
+ratio: the conditional maximum likelihood interval for \code{method = "fisher"},
+a Wald interval for \code{method = "logistic"}; NA where an empty cell makes the
+estimate infinite), log_odds_ratio, p_value, q_value, association
 ("co-occurring" or "mutually exclusive", from the odds ratio), and, with
 \code{feature_info}, same_chromosome, same_arm, overlapping and each event's
 coordinates

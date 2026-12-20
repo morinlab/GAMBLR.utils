@@ -85,6 +85,38 @@ test_that("summarize_hit_rules counts, tests and pools any-gene hits", {
   expect_equal(s$any$n_hit[s$any$entity == "B"], 1L)
 })
 
+test_that("summarize_hit_rules summarises by given sample groups", {
+  st = data.frame(sample_id = rep(paste0("s", 1:40), each = 2), entity = "A",
+                  gene = rep(c("G1", "G2"), 40), stringsAsFactors = FALSE)
+  st$hit = st$gene == "G1" & as.integer(sub("s", "", st$sample_id)) <= 15
+  st$complete = TRUE; st$role = "lof"; st$rule = "MUT"
+  grp = setNames(rep(c("X", "Y"), each = 20), paste0("s", 1:40))
+  grp["s40"] = NA
+  expect_message(s <- summarize_hit_rules(st, groups = grp), "1 sample")
+  g1 = s$genes[s$genes$gene == "G1", ]
+  expect_setequal(g1$entity, c("X", "Y"))
+  expect_equal(g1$n_hit[g1$entity == "X"], 15L)
+  expect_equal(g1$n_samples[g1$entity == "Y"], 19L)
+  expect_lt(g1$q_value[g1$entity == "X"], 0.001)
+  expect_equal(s$any$n_samples, c(20L, 19L))
+  expect_error(summarize_hit_rules(st, groups = unname(grp)), "named")
+})
+
+test_that("uncounted genes curated only for an event are scored with that event", {
+  rules = rbind(toy_rules, transform(toy_rules[toy_rules$gene == "GENEX", ], gene = "BCL2", role = "gof",
+                                     rule_all = "SV=IGH", rule_conservative = "SV=IGH",
+                                     rule_conservative_inferred = "SV=IGH"))
+  meta = transform(toy_meta, bcl2_ba = c(NA, NA, "POS", NA))
+  r = apply_hit_rules(toy_maf, meta, genes = c("BCL2", "EZH2"), hit_rules = rules, uncounted = TRUE,
+                      genome_build = "grch37")$status
+  b = r[r$gene == "BCL2" & r$sample_id == "s3", ]   # BL: BCL2 not on its list
+  expect_false(b$counted)
+  expect_equal(b$rule, "SV=IGH")
+  expect_true(b$hit)
+  e = r[r$gene == "EZH2" & r$sample_id == "s3", ]   # mutation genes keep their mutation-only default
+  expect_equal(e$rule, "MUT")
+})
+
 test_that("mutations annotated under a gene's other name count for it", {
   rules = rbind(toy_rules, transform(toy_rules[toy_rules$gene == "EZH2" & toy_rules$entity == "*", ], gene = "NSD2"))
   maf = rbind(toy_maf, transform(toy_maf[4, ], Hugo_Symbol = "WHSC1", Chromosome = "4", Start_Position = 1900000,
